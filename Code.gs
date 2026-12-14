@@ -11,7 +11,38 @@
  * ====================================================================
  */
 
-const SPREADSHEET_ID = '1TZRniHCASSJsjtNlCtdtFmpQnnTpNPaOOfT-iXf9Ao4';
+function doGet(e) {
+  try {
+    const p = (e && e.parameter) || {};
+    const secret = PropertiesService.getScriptProperties().getProperty('KOPSEK_API_SECRET');
+    
+    // Jika dipanggil dengan parameter action & secret yang valid
+    if (p.action && secret && p.secret === secret) {
+      const handlers = {
+        getKoperasiData, getDatabaseInfo, getMemberSettlement
+      };
+      if (Object.prototype.hasOwnProperty.call(handlers, p.action)) {
+        const args = p.args ? JSON.parse(p.args) : [];
+        const result = handlers[p.action](...args);
+        return ContentService.createTextOutput(JSON.stringify(result))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+
+    // Respons default jika URL .exec dibuka langsung di browser atau dicek statusnya
+    return ContentService.createTextOutput(JSON.stringify({
+      success: true,
+      status: 'ONLINE',
+      app: 'API Koperasi SMAN 1 Banjar V2.3.1',
+      message: 'Backend aktif. Gunakan POST /api/kopsek dari Web App Vercel.'
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      success: false,
+      error: String((err && err.message) || err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}const SPREADSHEET_ID = '1TZRniHCASSJsjtNlCtdtFmpQnnTpNPaOOfT-iXf9Ao4';
 const TIMEZONE = 'Asia/Jakarta';
 const JASA_RATE = 0.01;   // Jasa 1% per bulan
 const ADMIN_RATE = 0.01;  // Administrasi pencairan 1%
