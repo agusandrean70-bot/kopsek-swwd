@@ -11,38 +11,7 @@
  * ====================================================================
  */
 
-function doGet(e) {
-  try {
-    const p = (e && e.parameter) || {};
-    const secret = PropertiesService.getScriptProperties().getProperty('KOPSEK_API_SECRET');
-    
-    // Jika dipanggil dengan parameter action & secret yang valid
-    if (p.action && secret && p.secret === secret) {
-      const handlers = {
-        getKoperasiData, getDatabaseInfo, getMemberSettlement
-      };
-      if (Object.prototype.hasOwnProperty.call(handlers, p.action)) {
-        const args = p.args ? JSON.parse(p.args) : [];
-        const result = handlers[p.action](...args);
-        return ContentService.createTextOutput(JSON.stringify(result))
-          .setMimeType(ContentService.MimeType.JSON);
-      }
-    }
-
-    // Respons default jika URL .exec dibuka langsung di browser atau dicek statusnya
-    return ContentService.createTextOutput(JSON.stringify({
-      success: true,
-      status: 'ONLINE',
-      app: 'API Koperasi SMAN 1 Banjar V2.3.1',
-      message: 'Backend aktif. Gunakan POST /api/kopsek dari Web App Vercel.'
-    })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      success: false,
-      error: String((err && err.message) || err)
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}const SPREADSHEET_ID = '1TZRniHCASSJsjtNlCtdtFmpQnnTpNPaOOfT-iXf9Ao4';
+const SPREADSHEET_ID = '1TZRniHCASSJsjtNlCtdtFmpQnnTpNPaOOfT-iXf9Ao4';
 const TIMEZONE = Session.getScriptTimeZone();
 const JASA_RATE = 0.01;   // Jasa 1% per bulan
 const ADMIN_RATE = 0.01;  // Administrasi pencairan 1%
@@ -66,6 +35,35 @@ const NUM_KEYS = [
 ];
 const DATE_KEYS = { tanggal: 1, tanggalinput: 1, tanggalpengajuan: 1, tanggaldaftar: 2, tanggalkeluar: 2 };
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+function doGet(e) {
+  try {
+    const p = (e && e.parameter) || {};
+    const secret = PropertiesService.getScriptProperties().getProperty('KOPSEK_API_SECRET');
+    if (p.action && secret && p.secret === secret) {
+      const handlers = {
+        getKoperasiData, getDatabaseInfo, getMemberSettlement
+      };
+      if (Object.prototype.hasOwnProperty.call(handlers, p.action)) {
+        const args = p.args ? JSON.parse(p.args) : [];
+        const result = handlers[p.action](...args);
+        return ContentService.createTextOutput(JSON.stringify(result))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      success: true,
+      status: 'ONLINE',
+      app: 'API Koperasi SMAN 1 Banjar V2.3.1',
+      message: 'Backend aktif. Gunakan POST /api/kopsek dari Web App Vercel.'
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      success: false,
+      error: String((err && err.message) || err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
 
 function doPost(e) {
   try {
@@ -627,7 +625,7 @@ function getMemberSettlement(nama) {
     kas.forEach(k => {
       const m = cleanNumber(k.nominalmasuk), o = cleanNumber(k.nominalkeluar);
       if (k.kategori === 'Jasa Pinjaman' || k.kategori === 'Biaya Administrasi') labaBersihKoperasi += m;
-      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan') labaBersihKoperasi -= o;
+      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan' && k.kategori !== 'Pembagian SHU') labaBersihKoperasi -= o;
       if (k.kategori === 'Jasa Pinjaman') {
         totalJasaKoperasi += m;
         if (String(k.keterangan || '').toLowerCase().includes(ang.namaanggota.toLowerCase())) jasaAnggota += m;
