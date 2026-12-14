@@ -580,14 +580,23 @@ function getMemberSettlement(nama) {
     let totalJasaKoperasi = 0, jasaAnggota = 0;
     let totalWajibKoperasi = 0;
     const allMembers = rows_('Anggota');
-    allMembers.forEach(a => { totalWajibKoperasi += cleanNumber(a.simpananwajibawal); });
-    rows_('Simpanan').forEach(s => { totalWajibKoperasi += cleanNumber(s.simpananwajib); });
+    allMembers.forEach(a => {
+      if (!a.statusanggota || a.statusanggota === 'Aktif') {
+        totalWajibKoperasi += cleanNumber(a.simpananwajibawal);
+      }
+    });
+    rows_('Simpanan').forEach(s => {
+      const m = allMembers.find(a => a.namaanggota.trim().toLowerCase() === s.namaanggota.trim().toLowerCase());
+      if (!m || !m.statusanggota || m.statusanggota === 'Aktif') {
+        totalWajibKoperasi += cleanNumber(s.simpananwajib);
+      }
+    });
 
     let labaBersihKoperasi = 0;
     kas.forEach(k => {
       const m = cleanNumber(k.nominalmasuk), o = cleanNumber(k.nominalkeluar);
       if (k.kategori === 'Jasa Pinjaman' || k.kategori === 'Biaya Administrasi') labaBersihKoperasi += m;
-      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman') labaBersihKoperasi -= o;
+      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan') labaBersihKoperasi -= o;
       if (k.kategori === 'Jasa Pinjaman') {
         totalJasaKoperasi += m;
         if (String(k.keterangan || '').toLowerCase().includes(ang.namaanggota.toLowerCase())) jasaAnggota += m;
