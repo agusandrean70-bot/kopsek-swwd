@@ -532,7 +532,7 @@ a.btn{text-decoration:none}
               <h2>Catat Pengeluaran Kas</h2>
               <p class="d">Kas masuk otomatis dicatat saat ada setoran simpanan atau cicilan pinjaman.</p>
               <form id="f-keluar" class="fgrid" style="grid-template-columns:1fr">
-                <div class="f"><label for="k-kat">Kategori</label><select class="in" id="k-kat"><option>Biaya Kantor &amp; ATK</option><option>Honor Pengurus</option><option>Konsumsi Rapat</option><option>Beban Listrik &amp; Internet</option><option>Beban Operasional Lain</option></select></div>
+                <div class="f"><label for="k-kat">Kategori</label><select class="in" id="k-kat"><option>Biaya Kantor &amp; ATK</option><option>Honor Pengurus</option><option>Konsumsi Rapat</option><option>Beban Listrik &amp; Internet</option><option>Beban Operasional Lain</option><option>Pembagian SHU</option></select></div>
                 <div class="f"><label for="k-nom">Nominal (Rp)</label><input class="in money" id="k-nom" inputmode="numeric" autocomplete="off" required></div>
                 <div class="f"><label for="k-tgl">Tanggal</label><input class="in" id="k-tgl" type="date" required></div>
                 <div class="f"><label for="k-ket">Keterangan</label><textarea class="in" id="k-ket" rows="3" placeholder="Rincian pengeluaran kas..."></textarea></div>
@@ -858,7 +858,7 @@ function getFinancialSnapshot(targetYear) {
     if (!filterYear || trxYear === filterYear) {
       if (k.kategori === 'Jasa Pinjaman') jasaT += num(k.nominalmasuk);
       if (k.kategori === 'Biaya Administrasi') adminT += num(k.nominalmasuk);
-      if (num(k.nominalkeluar) > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan') biayaT += num(k.nominalkeluar);
+      if (num(k.nominalkeluar) > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan' && k.kategori !== 'Pembagian SHU') biayaT += num(k.nominalkeluar);
     }
   });
 
@@ -878,7 +878,7 @@ function derive() {
     const trxYear = Number(isoDate.slice(0, 4));
     if (!filterYear || trxYear === filterYear) {
       const o = num(k.nominalkeluar);
-      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan') {
+      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan' && k.kategori !== 'Pembagian SHU') {
         S.beban[k.kategori] = (S.beban[k.kategori] || 0) + o;
         S.biaya += o;
       }
@@ -1306,10 +1306,12 @@ R.phu = () => {
 };
 
 function neracaRows() {
-  const aktiva = S.kas + S.piutang, pasiva = S.sp + S.sw + S.phu;
+  const shuDibagi = S.ck['Pembagian SHU'] || 0;
+  const sisaPhu = S.phu - shuDibagi;
+  const aktiva = S.kas + S.piutang, pasiva = S.sp + S.sw + sisaPhu;
   return { aktiva, pasiva, rows: [
     ['A. AKTIVA', null, ''], ['1. Kas tunai koperasi', S.kas, 'Saldo kas aktif'], ['2. Piutang pinjaman anggota', S.piutang, 'Sisa pinjaman berjalan'], ['Total aktiva', aktiva, 'Debet'],
-    ['B. PASIVA', null, ''], ['1. Simpanan pokok', S.sp, 'Kewajiban ke anggota'], ['2. Simpanan wajib', S.sw, 'Kewajiban ke anggota'], ['3. Hasil usaha bersih (PHU)', S.phu, 'Modal hasil usaha'], ['Total pasiva', pasiva, 'Kredit']
+    ['B. PASIVA', null, ''], ['1. Simpanan pokok', S.sp, 'Kewajiban ke anggota'], ['2. Simpanan wajib', S.sw, 'Kewajiban ke anggota'], ['3. Hasil usaha bersih (PHU)', sisaPhu, shuDibagi > 0 ? 'Sudah dibagikan ' + rp(shuDibagi) : 'Modal hasil usaha (belum dibagikan)'], ['Total pasiva', pasiva, 'Kredit']
   ]};
 }
 R.neraca = () => {
