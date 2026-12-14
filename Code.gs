@@ -43,7 +43,7 @@ function doGet(e) {
     })).setMimeType(ContentService.MimeType.JSON);
   }
 }const SPREADSHEET_ID = '1TZRniHCASSJsjtNlCtdtFmpQnnTpNPaOOfT-iXf9Ao4';
-const TIMEZONE = 'Asia/Jakarta';
+const TIMEZONE = 'Asia/Makassar';
 const JASA_RATE = 0.01;   // Jasa 1% per bulan
 const ADMIN_RATE = 0.01;  // Administrasi pencairan 1%
 
