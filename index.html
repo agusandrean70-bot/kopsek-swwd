@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Koperasi SMAN 1 Banjar</title>
- <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1okzdvj6GNBQG6fEajBK0Vko6NnmJdNDb">
+<link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1okzdvj6GNBQG6fEajBK0Vko6NnmJdNDb">
 <style>
 :root{--navy:#11223f;--navy2:#1b3157;--blue:#2563eb;--bg:#eef2f7;--line:#cbd5e1;--tx:#0f172a;--mut:#475569;--ok:#047857;--bad:#b91c1c;--warn:#b45309;--r:14px}
 *{box-sizing:border-box}
@@ -72,14 +72,29 @@ a.btn{text-decoration:none}
 .r{text-align:right}.c{text-align:center}.pos{color:var(--ok)}.neg{color:var(--bad)}
 
 /* tabel */
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.tw{overflow-x:auto;max-height:70vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 .t{width:100%;border-collapse:collapse;white-space:nowrap}
-.t th{background:#e2e8f0;text-align:left;padding:11px 12px;font-size:12px;position:sticky;top:0}
-.t td{padding:10px 12px;border-top:1px solid #e2e8f0}
+.t th{background:#e2e8f0;text-align:left;padding:10px 10px;font-size:12px;position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--line)}
+.t td{padding:9px 10px;border-top:1px solid #e2e8f0;font-size:13px}
 .t tbody tr:hover{background:#f8fafc}
 .t td.r,.t th.r{text-align:right}.t td.c,.t th.c{text-align:center}
 .t .empty{text-align:center;color:var(--mut);padding:22px}
 .t tr.tot td{background:#e2e8f0;font-weight:800}
+.t.compact th,.t.compact td{padding:8px 7px;font-size:12.5px}
+.t.compact th{white-space:normal;line-height:1.25}
+.col-kat{width:130px;max-width:140px;white-space:normal !important;word-break:break-word;line-height:1.3}
+.col-ket{min-width:190px;max-width:340px;white-space:normal !important;word-break:break-word;line-height:1.35}
+.report-paper{border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(14px,2.5vw,26px);background:#fff;max-width:960px;margin:0 auto}
+.report-kop{text-align:center;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:16px}
+.report-kop h3{margin:0;font-size:16px;letter-spacing:.3px;color:#0f172a}
+.report-kop p{margin:3px 0 0;font-size:12.5px;color:#334155}
+.report-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.report-tbl th{background:#f1f5f9;border:1px solid #94a3b8;padding:8px 10px;text-align:left;font-weight:700}
+.report-tbl td{border:1px solid #cbd5e1;padding:7px 10px}
+.report-tbl tr.sec-hd td{background:#e2e8f0;font-weight:800;color:#0f172a}
+.report-tbl tr.sub-tot td{background:#f8fafc;font-weight:700;border-top:1.5px solid #64748b}
+.report-tbl tr.grand-tot td{background:#e0e7ff;font-weight:800;border-top:2px solid #1e3a8a;border-bottom:2px solid #1e3a8a;color:#1e3a8a}
+.report-ttd{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;text-align:center;font-size:12.5px}
 
 /* dashboard cards */
 .lux{position:relative;overflow:hidden;color:#fff;border:0;box-shadow:0 14px 28px -12px var(--sh);transition:transform .25s,box-shadow .25s}
@@ -110,6 +125,15 @@ a.btn{text-decoration:none}
 #busy{z-index:130}
 #busy .mb{flex-direction:row;align-items:center;width:auto}
 #printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:14mm}
+  body{background:#fff !important;color:#000 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .app,.ov,.side,.top,.md,.toast{display:none !important}
+  #printArea{display:block !important;position:static !important;width:100% !important;margin:0 !important;padding:0 !important;background:#fff !important}
+  #printArea table{page-break-inside:auto}
+  #printArea tr{page-break-inside:avoid;page-break-after:auto}
+  #printArea thead{display:table-header-group}
+}
 
 /* navigasi accordion */
 .nv-parent,.nv-child{display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:9px 12px;border:0;border-radius:9px;background:none;color:#cbd5e1;text-align:left;cursor:pointer;font-weight:650}
@@ -166,7 +190,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">Satya Wahana Wira Dana 2026</div>
+    <div class="foot">Satya Wahana Wira Dharma 2026</div>
   </aside>
 
   <div class="main">
@@ -277,7 +301,7 @@ a.btn{text-decoration:none}
               <input class="in" data-s placeholder="Cari nama anggota..." id="q-rekap">
             </div>
             <div class="tw">
-              <table class="t">
+              <table class="t compact">
                 <thead>
                   <tr>
                     <th>ID Pinjaman</th>
@@ -286,9 +310,9 @@ a.btn{text-decoration:none}
                     <th class="c">Tenor</th>
                     <th class="r">Angsuran Pokok</th>
                     <th class="r">Jasa 1%</th>
-                    <th class="r">Tagihan Bulan Ini</th>
+                    <th class="r">Tagihan / Bln</th>
                     <th class="r">Sisa Pokok</th>
-                    <th class="c">Sisa Kali Bayar</th>
+                    <th class="c">Sisa Bayar</th>
                   </tr>
                 </thead>
                 <tbody id="tb-rekap"></tbody>
@@ -542,7 +566,7 @@ a.btn{text-decoration:none}
             </div>
             <div class="card">
               <div class="tools"><h2 style="margin:0">Jurnal Mutasi Arus Kas</h2><input class="in" data-s id="q-kas" placeholder="Cari transaksi..."></div>
-              <div class="tw"><table class="t"><thead><tr><th>ID Transaksi</th><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="r">Masuk</th><th class="r">Keluar</th></tr></thead><tbody id="tb-kas"></tbody></table></div>
+              <div class="tw"><table class="t compact"><thead><tr><th>ID</th><th>Tanggal</th><th class="col-kat">Kategori</th><th class="col-ket">Keterangan</th><th class="r">Masuk</th><th class="r">Keluar</th></tr></thead><tbody id="tb-kas"></tbody></table></div>
             </div>
           </div>
         </section>
@@ -568,14 +592,13 @@ a.btn{text-decoration:none}
         <section class="pane" id="pane-phu">
           <div class="card">
             <div class="tools">
-              <div><h2>Perhitungan Hasil Usaha (PHU)</h2><p class="d" style="margin:0">Laporan laba rugi operasional koperasi periode berjalan.</p></div>
-              <button class="btn green" data-act="xPhu">Unduh PHU (.xlsx)</button>
+              <div><h2>Perhitungan Hasil Usaha (PHU)</h2><p class="d" style="margin:0">Laporan resmi laba rugi operasional koperasi periode berjalan.</p></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" data-act="pPhu"><svg class="ic"><use href="#i-print"/></svg>Cetak / PDF</button>
+                <button class="btn green" data-act="xPhu">Unduh PHU (.xlsx)</button>
+              </div>
             </div>
-            <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">
-              <div class="st"><span>Pendapatan Koperasi</span><div id="phu-in" style="margin-top:8px;display:grid;gap:6px"></div></div>
-              <div class="st"><span>Biaya Operasional</span><div id="phu-out" style="margin-top:8px;display:grid;gap:6px"></div></div>
-              <div class="st"><span>Hasil Usaha Bersih</span><b id="phu-net">Rp 0</b></div>
-            </div>
+            <div id="phu-formal-wrap"></div>
           </div>
         </section>
 
@@ -583,11 +606,14 @@ a.btn{text-decoration:none}
         <section class="pane" id="pane-neraca">
           <div class="card">
             <div class="tools">
-              <div><h2>Neraca Keuangan</h2><p class="d" style="margin:0">Ringkasan Aktiva dan Pasiva Koperasi SMAN 1 Banjar.</p></div>
-              <button class="btn" data-act="xNeraca">Unduh Neraca (.xlsx)</button>
+              <div><h2>Neraca Keuangan</h2><p class="d" style="margin:0">Laporan posisi keuangan (Aktiva &amp; Pasiva) Koperasi SMAN 1 Banjar.</p></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" data-act="pNeraca"><svg class="ic"><use href="#i-print"/></svg>Cetak / PDF</button>
+                <button class="btn green" data-act="xNeraca">Unduh Neraca (.xlsx)</button>
+              </div>
             </div>
             <div id="nr-check" class="note ok" style="margin-bottom:12px"></div>
-            <div class="tw"><table class="t"><thead><tr><th>Pos Keuangan</th><th class="r">Nominal</th><th>Keterangan</th></tr></thead><tbody id="tb-neraca"></tbody></table></div>
+            <div id="neraca-formal-wrap"></div>
           </div>
         </section>
 
@@ -1048,7 +1074,7 @@ R.dashboard = () => {
 
   fill('tb-rekap', rows, p => {
     const isLunas = p.status === 'Lunas' || num(p.sisapinjaman) <= 0;
-    const carryBadge = p.tahunpinjaman ? ` <span class="badge b-info">Tahun ${p.tahunpinjaman}</span>` : '';
+    const carryBadge = p.tahunpinjaman ? ` <span class="badge b-info" style="font-size:10px;padding:1px 6px">Thn ${p.tahunpinjaman}</span>` : '';
     return `<tr>
       ${td('ID', esc(p.idpinjaman) + carryBadge)}
       ${td('Nama', `<b>${esc(p.namaanggota)}</b>`)}
@@ -1056,9 +1082,9 @@ R.dashboard = () => {
       ${td('Tenor', p.tenor + ' bln', 'c')}
       ${td('Angsuran Pokok', isLunas ? '-' : rp(p.angsuranbulanan), 'r')}
       ${td('Jasa 1%', isLunas ? '-' : rp(jasaOf(p)), 'r')}
-      ${td('Tagihan Bulan Ini', isLunas ? '-' : `<b>${rp(pokokTagih(p) + jasaOf(p))}</b>`, 'r')}
+      ${td('Tagihan / Bln', isLunas ? '-' : `<b>${rp(pokokTagih(p) + jasaOf(p))}</b>`, 'r')}
       ${td('Sisa Pokok', isLunas ? '<span class="badge b-ok">Lunas</span>' : `<b class="neg">${rp(p.sisapinjaman)}</b>`, 'r')}
-      ${td('Sisa Kali Bayar', isLunas ? '<span class="badge b-ok">0x (Lunas)</span>' : `<b>${num(p.sisatenor)}x</b>`, 'c')}
+      ${td('Sisa Bayar', isLunas ? '<span class="badge b-ok">0x (Lunas)</span>' : `<b>${num(p.sisatenor)}x</b>`, 'c')}
     </tr>`;
   }, 9, 'Tidak ada pinjaman pada filter periode ini.');
 };
@@ -1281,8 +1307,8 @@ R.aruskas = () => {
   fill('tb-kas', rows, k => `<tr>
     ${td('ID', esc(k.idtransaksi))}
     ${td('Tanggal', esc(k.tanggal))}
-    ${td('Kategori', esc(k.kategori))}
-    ${td('Keterangan', `<span style="white-space:normal">${esc(k.keterangan)}</span>`)}
+    ${td('Kategori', esc(k.kategori), 'col-kat')}
+    ${td('Keterangan', esc(k.keterangan), 'col-ket')}
     ${td('Masuk', num(k.nominalmasuk) > 0 ? rp(k.nominalmasuk) : '-', 'r pos')}
     ${td('Keluar', num(k.nominalkeluar) > 0 ? rp(k.nominalkeluar) : '-', 'r neg')}
   </tr>`, 6, 'Belum ada mutasi arus kas.');
@@ -1298,31 +1324,115 @@ R.shu = () => {
     r => `<tr>${td('Nama', `<b>${esc(r.nama)}</b>`)}${td('Jasa Pinjaman', rp(r.jasa), 'r')}${td('Porsi Jasa (60%)', rp(r.porsiJasa), 'r')}${td('Simpanan Wajib', rp(r.wajib), 'r')}${td('Porsi Wajib (40%)', rp(r.porsiWajib), 'r')}${td('Total SHU', `<b class="pos">${rp(r.total)}</b>`, 'r')}</tr>`, 6, 'Belum ada kalkulasi SHU.');
 };
 
+function buildPhuFormalHTML() {
+  const yrLabel = SELECTED_YEAR === 'ALL' ? 'Semua Periode' : 'Per 31 Desember ' + SELECTED_YEAR;
+  const bebanKeys = Object.keys(S.beban);
+  const bebanRowsHTML = bebanKeys.length
+    ? bebanKeys.map((k, idx) => `<tr><td style="text-align:center">${idx + 1}</td><td>${esc(k)}</td><td style="text-align:right">${rp(S.beban[k])}</td><td></td></tr>`).join('')
+    : `<tr><td style="text-align:center">1</td><td>Belum ada pengeluaran operasional</td><td style="text-align:right">${rp(0)}</td><td></td></tr>`;
+
+  return `<div class="report-paper">
+    <div class="report-kop">
+      <h3>KOPERASI SATYA WAHANA WIDYA DANA</h3>
+      <p><b>SMA NEGERI 1 BANJAR</b></p>
+      <p style="margin-top:6px;font-weight:700;text-decoration:underline">LAPORAN PERHITUNGAN HASIL USAHA (PHU)</p>
+      <p>${esc(yrLabel)}</p>
+    </div>
+    <table class="report-tbl">
+      <thead>
+        <tr>
+          <th style="width:45px;text-align:center">No</th>
+          <th>Uraian / Pos Keuangan</th>
+          <th style="width:170px;text-align:right">Rincian (Rp)</th>
+          <th style="width:180px;text-align:right">Jumlah (Rp)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sec-hd"><td colspan="4">I. PENDAPATAN USAHA</td></tr>
+        <tr><td style="text-align:center">1</td><td>Pendapatan Jasa Bunga Pinjaman (1%)</td><td style="text-align:right">${rp(S.jasa)}</td><td></td></tr>
+        <tr><td style="text-align:center">2</td><td>Pendapatan Biaya Administrasi (1%)</td><td style="text-align:right">${rp(S.admin)}</td><td></td></tr>
+        ${S.lain ? `<tr><td style="text-align:center">3</td><td>Pendapatan Usaha Lainnya</td><td style="text-align:right">${rp(S.lain)}</td><td></td></tr>` : ''}
+        <tr class="sub-tot"><td colspan="3" style="text-align:right">JUMLAH PENDAPATAN (I)</td><td style="text-align:right;color:#047857">${rp(S.pendapatan)}</td></tr>
+
+        <tr class="sec-hd"><td colspan="4">II. PENGELUARAN / BIAYA OPERASIONAL</td></tr>
+        ${bebanRowsHTML}
+        <tr class="sub-tot"><td colspan="3" style="text-align:right">JUMLAH PENGELUARAN / BIAYA (II)</td><td style="text-align:right;color:#b91c1c">${rp(S.biaya)}</td></tr>
+
+        <tr class="grand-tot"><td colspan="3" style="text-align:right">III. SISA HASIL USAHA (SHU) BERSIH (I - II)</td><td style="text-align:right">${rp(S.phu)}</td></tr>
+      </tbody>
+    </table>
+    <div class="report-ttd">
+      <div>Mengetahui,<br>Ketua Koperasi SWWD SMAN 1 Banjar<br><br><br><br><b>( ................................................. )</b></div>
+      <div>Banjar, ${esc(yrLabel)}<br>Bendahara Koperasi SWWD<br><br><br><br><b>( ................................................. )</b></div>
+    </div>
+  </div>`;
+}
+
 R.phu = () => {
-  const line = (a, b, cls) => `<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(a)}</span><b class="${cls || ''}">${rp(b)}</b></div>`;
-  $('phu-in').innerHTML = line('Jasa pinjaman', S.jasa) + line('Biaya administrasi', S.admin) + (S.lain ? line('Pendapatan lain', S.lain) : '') + line('Total pendapatan', S.pendapatan, 'pos');
-  const keys = Object.keys(S.beban);
-  $('phu-out').innerHTML = (keys.length ? keys.map(k => line(k, S.beban[k])).join('') : line('Belum ada biaya', 0)) + line('Total biaya', S.biaya, 'neg');
-  $('phu-net').textContent = rp(S.phu);
+  $('phu-formal-wrap').innerHTML = buildPhuFormalHTML();
 };
 
 function neracaRows() {
   const shuDibagi = S.ck['Pembagian SHU'] || 0;
   const sisaPhu = S.phu - shuDibagi;
   const aktiva = S.kas + S.piutang, pasiva = S.sp + S.sw + sisaPhu;
-  return { aktiva, pasiva, rows: [
+  return { aktiva, pasiva, shuDibagi, sisaPhu, rows: [
     ['A. AKTIVA', null, ''], ['1. Kas tunai koperasi', S.kas, 'Saldo kas aktif'], ['2. Piutang pinjaman anggota', S.piutang, 'Sisa pinjaman berjalan'], ['Total aktiva', aktiva, 'Debet'],
     ['B. PASIVA', null, ''], ['1. Simpanan pokok', S.sp, 'Kewajiban ke anggota'], ['2. Simpanan wajib', S.sw, 'Kewajiban ke anggota'], ['3. Hasil usaha bersih (PHU)', sisaPhu, shuDibagi > 0 ? 'Sudah dibagikan ' + rp(shuDibagi) : 'Modal hasil usaha (belum dibagikan)'], ['Total pasiva', pasiva, 'Kredit']
   ]};
 }
+
+function buildNeracaFormalHTML() {
+  const n = neracaRows();
+  const yrLabel = SELECTED_YEAR === 'ALL' ? 'Semua Periode' : 'Per 31 Desember ' + SELECTED_YEAR;
+  return `<div class="report-paper">
+    <div class="report-kop">
+      <h3>KOPERASI SATYA WAHANA WIDYA DANA</h3>
+      <p><b>SMA NEGERI 1 BANJAR</b></p>
+      <p style="margin-top:6px;font-weight:700;text-decoration:underline">LAPORAN NERACA KEUANGAN</p>
+      <p>${esc(yrLabel)}</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:stretch">
+      <table class="report-tbl">
+        <thead>
+          <tr><th colspan="3" style="text-align:center;background:#11223f;color:#fff">I. AKTIVA (HARTA)</th></tr>
+          <tr><th style="width:40px;text-align:center">No</th><th>Pos Aktiva</th><th style="width:150px;text-align:right">Jumlah (Rp)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="sec-hd"><td colspan="3">A. AKTIVA LANCAR</td></tr>
+          <tr><td style="text-align:center">1</td><td>Kas Koperasi (Bank &amp; Tunai)<br><small style="color:#475569">Saldo kas aktif</small></td><td style="text-align:right;font-weight:600">${rp(S.kas)}</td></tr>
+          <tr><td style="text-align:center">2</td><td>Piutang Pinjaman Anggota<br><small style="color:#475569">Sisa pokok pinjaman berjalan</small></td><td style="text-align:right;font-weight:600">${rp(S.piutang)}</td></tr>
+          <tr><td colspan="3" style="height:28px"></td></tr>
+          <tr class="grand-tot"><td colspan="2" style="text-align:right">JUMLAH AKTIVA</td><td style="text-align:right">${rp(n.aktiva)}</td></tr>
+        </tbody>
+      </table>
+
+      <table class="report-tbl">
+        <thead>
+          <tr><th colspan="3" style="text-align:center;background:#11223f;color:#fff">II. PASIVA (KEWAJIBAN &amp; MODAL)</th></tr>
+          <tr><th style="width:40px;text-align:center">No</th><th>Pos Pasiva</th><th style="width:150px;text-align:right">Jumlah (Rp)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="sec-hd"><td colspan="3">B. MODAL &amp; SIMPANAN ANGGOTA</td></tr>
+          <tr><td style="text-align:center">1</td><td>Simpanan Pokok Anggota</td><td style="text-align:right;font-weight:600">${rp(S.sp)}</td></tr>
+          <tr><td style="text-align:center">2</td><td>Simpanan Wajib Anggota</td><td style="text-align:right;font-weight:600">${rp(S.sw)}</td></tr>
+          <tr><td style="text-align:center">3</td><td>Sisa Hasil Usaha (PHU)<br><small style="color:#475569">${n.shuDibagi > 0 ? 'Sudah dibagikan: ' + rp(n.shuDibagi) : 'Belum dibagikan'}</small></td><td style="text-align:right;font-weight:600">${rp(n.sisaPhu)}</td></tr>
+          <tr class="grand-tot"><td colspan="2" style="text-align:right">JUMLAH PASIVA</td><td style="text-align:right">${rp(n.pasiva)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="report-ttd">
+      <div>Mengetahui,<br>Ketua Koperasi SWWD SMAN 1 Banjar<br><br><br><br><b>( ................................................. )</b></div>
+      <div>Banjar, ${esc(yrLabel)}<br>Bendahara Koperasi SWWD<br><br><br><br><b>( ................................................. )</b></div>
+    </div>
+  </div>`;
+}
+
 R.neraca = () => {
   const n = neracaRows(), diff = Math.round(n.aktiva - n.pasiva);
-  $('tb-neraca').innerHTML = n.rows.map(r => {
-    const head = r[1] === null, tot = /^Total/.test(r[0]);
-    return `<tr class="${head || tot ? 'tot' : ''}">${td('Pos', esc(r[0]))}${td('Nominal', head ? '' : rp(r[1]), 'r')}${td('Keterangan', esc(r[2]))}</tr>`;
-  }).join('');
+  $('neraca-formal-wrap').innerHTML = buildNeracaFormalHTML();
   const c = $('nr-check');
-  if (diff === 0) c.className = 'note ok', c.textContent = 'Neraca seimbang: Total Aktiva sama dengan Total Pasiva.';
+  if (diff === 0) c.className = 'note ok', c.textContent = 'Neraca seimbang (Balance): Total Aktiva (' + rp(n.aktiva) + ') sama dengan Total Pasiva (' + rp(n.pasiva) + ').';
   else c.className = 'note warn', c.textContent = 'Neraca berselisih ' + rp(diff) + '. Pastikan mutasi saldo awal dan mutasi kas di spreadsheet konsisten.';
 };
 R.cetak = () => {};
@@ -1378,8 +1488,44 @@ const clean = o => { const c = Object.assign({}, o); delete c._row; return c; };
 
 const ACT = {
   xShu: () => saveXLSX('Laporan_SHU_SMAN1Banjar.xlsx', [['SHU', calcSHU().rows.map(r => ({'Nama Anggota':r.nama,'Jasa Pinjaman':Math.round(r.jasa),'Porsi Jasa 60%':Math.round(r.porsiJasa),'Simpanan Wajib':Math.round(r.wajib),'Porsi Wajib 40%':Math.round(r.porsiWajib),'Total SHU':r.total}))]]),
-  xPhu: () => saveXLSX('Laporan_PHU_SMAN1Banjar.xlsx', [['PHU', [{Pos:'Jasa pinjaman',Nominal:S.jasa},{Pos:'Biaya administrasi',Nominal:S.admin},{Pos:'Pendapatan lain',Nominal:S.lain},{Pos:'Total pendapatan',Nominal:S.pendapatan}].concat(Object.keys(S.beban).map(k => ({Pos:'Biaya ' + k,Nominal:S.beban[k]}))).concat([{Pos:'Total biaya',Nominal:S.biaya},{Pos:'Hasil usaha bersih',Nominal:S.phu}])]]),
-  xNeraca: () => saveXLSX('Neraca_SMAN1Banjar.xlsx', [['Neraca', neracaRows().rows.map(r => ({Pos:r[0],Nominal:r[1] === null ? '' : r[1],Keterangan:r[2]}))]]),
+  pPhu: () => {
+    $('printArea').innerHTML = buildPhuFormalHTML();
+    setTimeout(() => window.print(), 80);
+  },
+  pNeraca: () => {
+    $('printArea').innerHTML = buildNeracaFormalHTML();
+    setTimeout(() => window.print(), 80);
+  },
+  xPhu: () => {
+    const rows = [
+      {Bagian:'I. PENDAPATAN USAHA', Uraian:'Pendapatan Jasa Pinjaman (1%)', Rincian:S.jasa, Jumlah:''},
+      {Bagian:'I. PENDAPATAN USAHA', Uraian:'Pendapatan Biaya Administrasi (1%)', Rincian:S.admin, Jumlah:''}
+    ];
+    if (S.lain) rows.push({Bagian:'I. PENDAPATAN USAHA', Uraian:'Pendapatan Lainnya', Rincian:S.lain, Jumlah:''});
+    rows.push({Bagian:'I. PENDAPATAN USAHA', Uraian:'JUMLAH PENDAPATAN (I)', Rincian:'', Jumlah:S.pendapatan});
+    rows.push({Bagian:'', Uraian:'', Rincian:'', Jumlah:''});
+    const keys = Object.keys(S.beban);
+    if (keys.length) keys.forEach(k => rows.push({Bagian:'II. PENGELUARAN / BIAYA', Uraian:k, Rincian:S.beban[k], Jumlah:''}));
+    else rows.push({Bagian:'II. PENGELUARAN / BIAYA', Uraian:'Tidak ada biaya operasional', Rincian:0, Jumlah:''});
+    rows.push({Bagian:'II. PENGELUARAN / BIAYA', Uraian:'JUMLAH PENGELUARAN / BIAYA (II)', Rincian:'', Jumlah:S.biaya});
+    rows.push({Bagian:'', Uraian:'', Rincian:'', Jumlah:''});
+    rows.push({Bagian:'III. SISA HASIL USAHA', Uraian:'SISA HASIL USAHA BERSIH (I - II)', Rincian:'', Jumlah:S.phu});
+    saveXLSX('Laporan_PHU_SMAN1Banjar.xlsx', [['Laporan PHU', rows]]);
+  },
+  xNeraca: () => {
+    const n = neracaRows();
+    const rows = [
+      {Kelompok:'I. AKTIVA LANCAR', Pos_Keuangan:'1. Kas Koperasi (Bank & Tunai)', Nominal:S.kas, Keterangan:'Saldo kas aktif'},
+      {Kelompok:'I. AKTIVA LANCAR', Pos_Keuangan:'2. Piutang Pinjaman Anggota', Nominal:S.piutang, Keterangan:'Sisa pinjaman berjalan'},
+      {Kelompok:'I. AKTIVA LANCAR', Pos_Keuangan:'JUMLAH AKTIVA', Nominal:n.aktiva, Keterangan:'Total Aktiva'},
+      {Kelompok:'', Pos_Keuangan:'', Nominal:'', Keterangan:''},
+      {Kelompok:'II. PASIVA & MODAL', Pos_Keuangan:'1. Simpanan Pokok Anggota', Nominal:S.sp, Keterangan:'Kewajiban ke anggota'},
+      {Kelompok:'II. PASIVA & MODAL', Pos_Keuangan:'2. Simpanan Wajib Anggota', Nominal:S.sw, Keterangan:'Kewajiban ke anggota'},
+      {Kelompok:'II. PASIVA & MODAL', Pos_Keuangan:'3. Sisa Hasil Usaha (PHU)', Nominal:n.sisaPhu, Keterangan:n.shuDibagi > 0 ? 'Sudah dibagikan ' + rp(n.shuDibagi) : 'Belum dibagikan'},
+      {Kelompok:'II. PASIVA & MODAL', Pos_Keuangan:'JUMLAH PASIVA', Nominal:n.pasiva, Keterangan:'Total Pasiva'}
+    ];
+    saveXLSX('Neraca_SMAN1Banjar.xlsx', [['Neraca Keuangan', rows]]);
+  },
   xAll: () => saveXLSX('Data_Lengkap_Koperasi.xlsx', [['Anggota',D.anggota.map(clean)],['Simpanan',D.simpanan.map(clean)],['Pinjaman',D.pinjaman.map(clean)],['ArusKas',D.aruskas.map(clean)]]),
   xPeriode: () => {
     const a = val('c-dari'), b = val('c-sampai');
@@ -1387,23 +1533,161 @@ const ACT = {
   },
   pPeriode: () => {
     const a = val('c-dari'), b = val('c-sampai');
-    const rows = D.aruskas.filter(k => (!a || parseDateISO(k.tanggal) >= a) && (!b || parseDateISO(k.tanggal) <= b));
-    let m = 0, o = 0; rows.forEach(k => { m += num(k.nominalmasuk); o += num(k.nominalkeluar); });
-    $('printArea').innerHTML = `<h2 style="text-align:center">KOPERASI SMAN 1 BANJAR</h2><h3 style="text-align:center">Jurnal Kas (${a || 'Awal'} s/d ${b || 'Akhir'})</h3>` +
-      `<table border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Masuk</th><th>Keluar</th></tr></thead><tbody>` +
-      rows.map(k => `<tr><td>${esc(k.tanggal)}</td><td>${esc(k.kategori)}</td><td>${esc(k.keterangan)}</td><td align="right">${rp(k.nominalmasuk)}</td><td align="right">${rp(k.nominalkeluar)}</td></tr>`).join('') +
-      `<tr><td colspan="3" align="right"><b>Total</b></td><td align="right"><b>${rp(m)}</b></td><td align="right"><b>${rp(o)}</b></td></tr></tbody></table>`;
-    setTimeout(() => window.print(), 60);
+    let saldoAwal = 0;
+    D.anggota.forEach(ang => { saldoAwal += num(ang.simpananpokokawal) + num(ang.simpananwajibawal) - num(ang.sisapinjamanawal); });
+    const rows = [];
+    D.aruskas.forEach(k => {
+      const t = parseDateISO(k.tanggal);
+      if (a && t < a) saldoAwal += num(k.nominalmasuk) - num(k.nominalkeluar);
+      else if ((!a || t >= a) && (!b || t <= b)) rows.push(k);
+    });
+    let m = 0, o = 0, runSaldo = saldoAwal;
+    const trHTML = rows.map((k, idx) => {
+      const masuk = num(k.nominalmasuk), keluar = num(k.nominalkeluar);
+      m += masuk; o += keluar; runSaldo += (masuk - keluar);
+      return `<tr>
+        <td style="text-align:center">${idx + 1}</td>
+        <td style="text-align:center">${esc(k.tanggal)}</td>
+        <td>${esc(k.idtransaksi)}</td>
+        <td>${esc(k.kategori)}</td>
+        <td>${esc(k.keterangan)}</td>
+        <td style="text-align:right">${masuk > 0 ? rp(masuk) : '-'}</td>
+        <td style="text-align:right">${keluar > 0 ? rp(keluar) : '-'}</td>
+        <td style="text-align:right;font-weight:600">${rp(runSaldo)}</td>
+      </tr>`;
+    }).join('');
+    const periodeText = (a || 'Awal Pembukuan') + ' s.d. ' + (b || 'Sekarang');
+    $('printArea').innerHTML = `<div style="font-family:sans-serif;color:#000">
+      <div class="report-kop">
+        <h3>KOPERASI SATYA WAHANA WIDYA DANA</h3>
+        <p><b>SMA NEGERI 1 BANJAR</b></p>
+        <p style="margin-top:6px;font-weight:700;text-decoration:underline">BUKU JURNAL MUTASI KAS PER PERIODE</p>
+        <p>Periode: ${esc(periodeText)}</p>
+      </div>
+      <table class="report-tbl" style="margin-bottom:12px">
+        <tr>
+          <td style="width:25%"><b>Saldo Awal Periode</b><br>${rp(saldoAwal)}</td>
+          <td style="width:25%"><b>Total Kas Masuk (Debet)</b><br><span style="color:#047857">${rp(m)}</span></td>
+          <td style="width:25%"><b>Total Kas Keluar (Kredit)</b><br><span style="color:#b91c1c">${rp(o)}</span></td>
+          <td style="width:25%;background:#eff6ff"><b>Saldo Akhir Periode</b><br><b>${rp(runSaldo)}</b></td>
+        </tr>
+      </table>
+      <table class="report-tbl" style="font-size:11.5px">
+        <thead>
+          <tr>
+            <th style="width:32px;text-align:center">No</th>
+            <th style="width:82px;text-align:center">Tanggal</th>
+            <th style="width:76px">No. Bukti</th>
+            <th style="width:125px">Kategori</th>
+            <th>Uraian Transaksi</th>
+            <th style="width:105px;text-align:right">Masuk (Rp)</th>
+            <th style="width:105px;text-align:right">Keluar (Rp)</th>
+            <th style="width:115px;text-align:right">Saldo (Rp)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#f8fafc;font-weight:600"><td colspan="5">Saldo Awal Periode</td><td style="text-align:right">-</td><td style="text-align:right">-</td><td style="text-align:right">${rp(saldoAwal)}</td></tr>
+          ${trHTML || '<tr><td colspan="8" style="text-align:center;padding:14px">Tidak ada mutasi transaksi pada rentang tanggal ini.</td></tr>'}
+          <tr class="grand-tot">
+            <td colspan="5" style="text-align:right">JUMLAH MUTASI &amp; SALDO AKHIR</td>
+            <td style="text-align:right">${rp(m)}</td>
+            <td style="text-align:right">${rp(o)}</td>
+            <td style="text-align:right">${rp(runSaldo)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="report-ttd">
+        <div>Mengetahui,<br>Ketua Koperasi SWWD SMAN 1 Banjar<br><br><br><br><b>( ................................................. )</b></div>
+        <div>Banjar, ${esc(b || new Date().toISOString().slice(0,10))}<br>Bendahara Koperasi SWWD<br><br><br><br><b>( ................................................. )</b></div>
+      </div>
+    </div>`;
+    setTimeout(() => window.print(), 80);
   },
   pAnggota: () => {
     const nama = val('c-nama').trim(), a = D.anggota.find(x => x.namaanggota.toLowerCase() === nama.toLowerCase());
     if (!a) { notice('Pilih Anggota', 'Silakan tentukan nama anggota terlebih dahulu.'); return; }
-    const sim = D.simpanan.filter(s => s.namaanggota.toLowerCase() === nama.toLowerCase()), pin = D.pinjaman.filter(p => p.namaanggota.toLowerCase() === nama.toLowerCase());
-    const sw = num(a.simpananwajibawal) + sim.reduce((t, s) => t + num(s.simpananwajib), 0);
+    const filterYear = SELECTED_YEAR === 'ALL' ? null : Number(SELECTED_YEAR);
+    const sim = D.simpanan.filter(s => s.namaanggota.toLowerCase() === nama.toLowerCase() && (!filterYear || num(s.tahunbuku) === filterYear));
+    const pin = D.pinjaman.filter(p => p.namaanggota.toLowerCase() === nama.toLowerCase());
+    const sw2026 = sim.reduce((t, s) => t + num(s.simpananwajib), 0);
+    const isKeluar = a.statusanggota && a.statusanggota !== 'Aktif';
+    const swTotal = isKeluar ? 0 : (num(a.simpananwajibawal) + sw2026);
+    const spTotal = isKeluar ? 0 : (num(a.simpananpokokawal) + sim.reduce((t, s) => t + num(s.simpananpokok), 0));
+    const sisaPinj = pin.filter(p => p.status === 'Disetujui').reduce((t, p) => t + num(p.sisapinjaman), 0);
     const shu = calcSHU().rows.find(r => r.nama.toLowerCase() === nama.toLowerCase());
-    $('printArea').innerHTML = `<h2 style="text-align:center">KOPERASI SMAN 1 BANJAR</h2><h3 style="text-align:center">Laporan Anggota: ${esc(a.namaanggota)}</h3>` +
-      `<p>Simpanan Wajib Total: <b>${rp(sw)}</b> | Sisa Pinjaman Berjalan: <b>${rp(pin.filter(p => p.status === 'Disetujui').reduce((t, p) => t + num(p.sisapinjaman), 0))}</b> | Estimasi SHU: <b>${rp(shu ? shu.total : 0)}</b></p>`;
-    setTimeout(() => window.print(), 60);
+    const yrLabel = SELECTED_YEAR === 'ALL' ? 'Semua Periode' : 'Tahun Buku ' + SELECTED_YEAR;
+
+    const pinRowsHTML = pin.length
+      ? pin.map((p, i) => `<tr>
+          <td style="text-align:center">${i + 1}</td>
+          <td>${esc(p.idpinjaman)} (${p.tahunpinjaman})</td>
+          <td style="text-align:right">${rp(p.jumlahpinjaman)}</td>
+          <td style="text-align:center">${p.tenor} bln</td>
+          <td style="text-align:right">${rp(p.angsuranbulanan)}</td>
+          <td style="text-align:center">${esc(p.status)}</td>
+          <td style="text-align:right;font-weight:700">${rp(p.sisapinjaman)}</td>
+          <td style="text-align:center">${num(p.sisatenor)}x</td>
+        </tr>`).join('')
+      : '<tr><td colspan="8" style="text-align:center">Tidak memiliki riwayat pinjaman.</td></tr>';
+
+    const simRowsHTML = sim.length
+      ? sim.map((s, i) => `<tr>
+          <td style="text-align:center">${i + 1}</td>
+          <td>${esc(s.bulanbuku)} ${s.tahunbuku}</td>
+          <td style="text-align:right">${rp(s.simpananpokok)}</td>
+          <td style="text-align:right">${rp(s.simpananwajib)}</td>
+          <td style="text-align:right;font-weight:600">${rp(s.total)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center">Belum ada transaksi setoran pada periode ini.</td></tr>';
+
+    $('printArea').innerHTML = `<div style="font-family:sans-serif;color:#000">
+      <div class="report-kop">
+        <h3>KOPERASI SATYA WAHANA WIDYA DANA</h3>
+        <p><b>SMA NEGERI 1 BANJAR</b></p>
+        <p style="margin-top:6px;font-weight:700;text-decoration:underline">LAPORAN REKENING SIMPAN PINJAM &amp; SHU ANGGOTA</p>
+        <p>${esc(yrLabel)}</p>
+      </div>
+
+      <table style="width:100%;font-size:12.5px;margin-bottom:14px">
+        <tr><td style="width:170px"><b>ID Anggota</b></td><td>: ${esc(a.idanggota)}</td><td style="width:170px"><b>Status Keanggotaan</b></td><td>: ${esc(a.statusanggota || 'Aktif')}</td></tr>
+        <tr><td><b>Nama Anggota</b></td><td>: <b>${esc(a.namaanggota)}</b></td><td><b>Tanggal Terdaftar</b></td><td>: ${esc(a.tanggaldaftar)}</td></tr>
+      </table>
+
+      <table class="report-tbl" style="margin-bottom:14px">
+        <thead><tr><th colspan="2" style="background:#11223f;color:#fff">I. RINGKASAN HAK SIMPANAN, PINJAMAN &amp; ESTIMASI SHU</th></tr></thead>
+        <tbody>
+          <tr><td>Saldo Simpanan Wajib Awal (${a.tahunsaldoawal || 2025})</td><td style="text-align:right;width:180px">${rp(a.simpananwajibawal)}</td></tr>
+          <tr><td>Penambahan Simpanan Wajib (${esc(yrLabel)})</td><td style="text-align:right">${rp(sw2026)}</td></tr>
+          <tr class="sub-tot"><td>Total Kekayaan / Simpanan Wajib Akhir</td><td style="text-align:right">${rp(swTotal)}</td></tr>
+          <tr><td>Sisa Kewajiban Pinjaman Berjalan</td><td style="text-align:right;color:#b91c1c">${rp(sisaPinj)}</td></tr>
+          <tr><td>Estimasi SHU Jasa Pinjaman (60%)</td><td style="text-align:right">${rp(shu ? shu.porsiJasa : 0)}</td></tr>
+          <tr><td>Estimasi SHU Jasa Simpanan (40%)</td><td style="text-align:right">${rp(shu ? shu.porsiWajib : 0)}</td></tr>
+          <tr class="grand-tot"><td>TOTAL ESTIMASI SHU DITERIMA (${esc(yrLabel)})</td><td style="text-align:right">${rp(shu ? shu.total : 0)}</td></tr>
+        </tbody>
+      </table>
+
+      <h4 style="margin:12px 0 6px;font-size:13px">II. RIWAYAT PINJAMAN ANGGOTA</h4>
+      <table class="report-tbl" style="font-size:11.5px;margin-bottom:14px">
+        <thead>
+          <tr><th style="width:32px;text-align:center">No</th><th>ID Pinjaman</th><th style="text-align:right">Plafon</th><th style="text-align:center">Tenor</th><th style="text-align:right">Angs. Pokok</th><th style="text-align:center">Status</th><th style="text-align:right">Sisa Pokok</th><th style="text-align:center">Sisa Bayar</th></tr>
+        </thead>
+        <tbody>${pinRowsHTML}</tbody>
+      </table>
+
+      <h4 style="margin:12px 0 6px;font-size:13px">III. RINCIAN SETORAN BULANAN (${esc(yrLabel)})</h4>
+      <table class="report-tbl" style="font-size:11.5px">
+        <thead>
+          <tr><th style="width:32px;text-align:center">No</th><th>Bulan / Tahun</th><th style="text-align:right">Cicilan Pokok + Jasa</th><th style="text-align:right">Simpanan Wajib</th><th style="text-align:right">Total Setoran</th></tr>
+        </thead>
+        <tbody>${simRowsHTML}</tbody>
+      </table>
+
+      <div class="report-ttd">
+        <div>Anggota Koperasi,<br><br><br><br><b>( ${esc(a.namaanggota)} )</b></div>
+        <div>Bendahara Koperasi SWWD,<br><br><br><br><b>( ................................................. )</b></div>
+      </div>
+    </div>`;
+    setTimeout(() => window.print(), 80);
   },
   pKesehatan: () => {
     const yA = val('ks-thn-a') || String(tahunBerjalan() - 1), yB = val('ks-thn-b') || String(tahunBerjalan());
