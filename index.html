@@ -79,7 +79,7 @@ a.btn{text-decoration:none}
 .t tbody tr:hover{background:#f8fafc}
 .t td.r,.t th.r{text-align:right}.t td.c,.t th.c{text-align:center}
 .t .empty{text-align:center;color:var(--mut);padding:22px}
-.t tr.tot td{background:#e2e8f0;font-weight:800}
+.t tr.tot td{background:#e0e7ff;font-weight:800;color:#1e3a8a;position:sticky;bottom:0;z-index:2;box-shadow:inset 0 2px 0 #6366f1}
 .t.compact th,.t.compact td{padding:8px 7px;font-size:12.5px}
 .t.compact th{white-space:normal;line-height:1.25}
 .col-kat{width:130px;max-width:140px;white-space:normal !important;word-break:break-word;line-height:1.3}
@@ -973,11 +973,14 @@ function calcSHU() {
 }
 
 const td = (l, h, c) => `<td data-l="${l}"${c ? ` class="${c}"` : ''}>${h}</td>`;
-function fill(id, rows, fn, cols, msg) {
+function fill(id, rows, fn, cols, msg, totFn) {
   const n = lim[id] || 50;
   let h = rows.slice(0, n).map(fn).join('');
   if (!rows.length) h = `<tr><td class="empty" colspan="${cols}">${msg}</td></tr>`;
-  else if (rows.length > n) h += `<tr><td class="empty" colspan="${cols}"><button class="btn ghost sm" data-more="${id}">Tampilkan lebih banyak (${rows.length - n} lagi)</button></td></tr>`;
+  else {
+    if (rows.length > n) h += `<tr><td class="empty" colspan="${cols}"><button class="btn ghost sm" data-more="${id}">Tampilkan lebih banyak (${rows.length - n} lagi)</button></td></tr>`;
+    if (typeof totFn === 'function') h += totFn(rows);
+  }
   $(id).innerHTML = h;
 }
 const R = {};
@@ -1086,7 +1089,18 @@ R.dashboard = () => {
       ${td('Sisa Pokok', isLunas ? '<span class="badge b-ok">Lunas</span>' : `<b class="neg">${rp(p.sisapinjaman)}</b>`, 'r')}
       ${td('Sisa Bayar', isLunas ? '<span class="badge b-ok">0x (Lunas)</span>' : `<b>${num(p.sisatenor)}x</b>`, 'c')}
     </tr>`;
-  }, 9, 'Tidak ada pinjaman pada filter periode ini.');
+  }, 9, 'Tidak ada pinjaman pada filter periode ini.', all => {
+    let tPlaf = 0, tAngs = 0, tJasa = 0, tTagih = 0, tSisa = 0;
+    all.forEach(p => {
+      const isLunas = p.status === 'Lunas' || num(p.sisapinjaman) <= 0;
+      tPlaf += num(p.jumlahpinjaman);
+      if (!isLunas) {
+        const a = num(p.angsuranbulanan), j = jasaOf(p);
+        tAngs += a; tJasa += j; tTagih += (pokokTagih(p) + j); tSisa += num(p.sisapinjaman);
+      }
+    });
+    return `<tr class="tot"><td colspan="2">TOTAL (${all.length} Data)</td><td class="r">${rp(tPlaf)}</td><td class="c">-</td><td class="r">${rp(tAngs)}</td><td class="r">${rp(tJasa)}</td><td class="r">${rp(tTagih)}</td><td class="r">${rp(tSisa)}</td><td class="c">-</td></tr>`;
+  });
 };
 
 function period() {
@@ -1236,7 +1250,12 @@ R.simpanan = () => {
     ${td('Wajib', rp(s.simpananwajib), 'r')}
     ${td('Total', `<b class="pos">${rp(s.total)}</b>`, 'r')}
     ${td('Aksi', `<button class="btn ghost sm" data-act="editSimp" data-id="${esc(s.idsimpanan)}"><svg class="ic" style="width:16px;height:16px"><use href="#i-edit"/></svg></button>`, 'c')}
-  </tr>`, 7, 'Belum ada setoran simpanan.');
+  </tr>`, 7, 'Belum ada setoran simpanan.', all => {
+    const tP = all.reduce((a, b) => a + num(b.simpananpokok), 0);
+    const tW = all.reduce((a, b) => a + num(b.simpananwajib), 0);
+    const tT = all.reduce((a, b) => a + num(b.total), 0);
+    return `<tr class="tot"><td colspan="3">TOTAL (${all.length} Setoran)</td><td class="r">${rp(tP)}</td><td class="r">${rp(tW)}</td><td class="r">${rp(tT)}</td><td class="c">-</td></tr>`;
+  });
 };
 
 R.pinjaman = () => {
@@ -1267,7 +1286,11 @@ R.pinjaman = () => {
       ${td('Sisa Kali Bayar', p.status === 'Disetujui' ? num(p.sisatenor) + 'x' : '-', 'c')}
       ${td('Aksi', aksi, 'c')}
     </tr>`;
-  }, 8, 'Belum ada data pinjaman.');
+  }, 8, 'Belum ada data pinjaman.', all => {
+    const tPlaf = all.reduce((a, b) => a + num(b.jumlahpinjaman), 0);
+    const tSisa = all.filter(b => b.status === 'Disetujui').reduce((a, b) => a + num(b.sisapinjaman), 0);
+    return `<tr class="tot"><td colspan="2">TOTAL (${all.length} Pinjaman)</td><td class="r">${rp(tPlaf)}</td><td class="c">-</td><td class="c">-</td><td class="r">${rp(tSisa)}</td><td class="c">-</td><td class="c">-</td></tr>`;
+  });
 };
 
 R.saldoawal = () => {
@@ -1291,7 +1314,13 @@ R.saldoawal = () => {
       ${td('Sisa Kali Bayar', has ? num(a.sisatenorawal) + 'x' : '0x', 'c')}
       ${td('Aksi', `<button class="btn ghost sm" data-act="editSaldo" data-id="${esc(a.idanggota)}"><svg class="ic" style="width:16px;height:16px"><use href="#i-edit"/></svg></button>`, 'c')}
     </tr>`;
-  }, 9, 'Belum ada data saldo awal.');
+  }, 9, 'Belum ada data saldo awal.', all => {
+    const tP = all.reduce((a, b) => a + num(b.simpananpokokawal), 0);
+    const tW = all.reduce((a, b) => a + num(b.simpananwajibawal), 0);
+    const tPA = all.reduce((a, b) => a + num(b.sisapinjamanawal), 0);
+    const tPS = all.reduce((a, b) => a + num(b.sisapinjamanawalsekarang), 0);
+    return `<tr class="tot"><td colspan="3">TOTAL (${all.length} Anggota)</td><td class="r">${rp(tP)}</td><td class="r">${rp(tW)}</td><td class="r">${rp(tPA)}</td><td class="r">${rp(tPS)}</td><td class="c">-</td><td class="c">-</td></tr>`;
+  });
 };
 
 R.aruskas = () => {
@@ -1311,7 +1340,11 @@ R.aruskas = () => {
     ${td('Keterangan', esc(k.keterangan), 'col-ket')}
     ${td('Masuk', num(k.nominalmasuk) > 0 ? rp(k.nominalmasuk) : '-', 'r pos')}
     ${td('Keluar', num(k.nominalkeluar) > 0 ? rp(k.nominalkeluar) : '-', 'r neg')}
-  </tr>`, 6, 'Belum ada mutasi arus kas.');
+  </tr>`, 6, 'Belum ada mutasi arus kas.', all => {
+    const tM = all.reduce((a, b) => a + num(b.nominalmasuk), 0);
+    const tK = all.reduce((a, b) => a + num(b.nominalkeluar), 0);
+    return `<tr class="tot"><td colspan="4">TOTAL MUTASI (${all.length} Transaksi) &bull; Selisih: ${rp(tM - tK)}</td><td class="r">${rp(tM)}</td><td class="r">${rp(tK)}</td></tr>`;
+  });
 };
 
 R.shu = () => {
@@ -1321,7 +1354,14 @@ R.shu = () => {
   $('shu-w').textContent = rp(h.pw);
   const term = q('q-shu');
   fill('tb-shu', h.rows.filter(r => r.nama.toLowerCase().includes(term)),
-    r => `<tr>${td('Nama', `<b>${esc(r.nama)}</b>`)}${td('Jasa Pinjaman', rp(r.jasa), 'r')}${td('Porsi Jasa (60%)', rp(r.porsiJasa), 'r')}${td('Simpanan Wajib', rp(r.wajib), 'r')}${td('Porsi Wajib (40%)', rp(r.porsiWajib), 'r')}${td('Total SHU', `<b class="pos">${rp(r.total)}</b>`, 'r')}</tr>`, 6, 'Belum ada kalkulasi SHU.');
+    r => `<tr>${td('Nama', `<b>${esc(r.nama)}</b>`)}${td('Jasa Pinjaman', rp(r.jasa), 'r')}${td('Porsi Jasa (60%)', rp(r.porsiJasa), 'r')}${td('Simpanan Wajib', rp(r.wajib), 'r')}${td('Porsi Wajib (40%)', rp(r.porsiWajib), 'r')}${td('Total SHU', `<b class="pos">${rp(r.total)}</b>`, 'r')}</tr>`, 6, 'Belum ada kalkulasi SHU.', all => {
+    const tJ = all.reduce((a, b) => a + num(b.jasa), 0);
+    const tPJ = all.reduce((a, b) => a + num(b.porsiJasa), 0);
+    const tW = all.reduce((a, b) => a + num(b.wajib), 0);
+    const tPW = all.reduce((a, b) => a + num(b.porsiWajib), 0);
+    const tTot = all.reduce((a, b) => a + num(b.total), 0);
+    return `<tr class="tot"><td>TOTAL (${all.length} Anggota)</td><td class="r">${rp(tJ)}</td><td class="r">${rp(tPJ)}</td><td class="r">${rp(tW)}</td><td class="r">${rp(tPW)}</td><td class="r">${rp(tTot)}</td></tr>`;
+  });
 };
 
 function buildPhuFormalHTML() {
@@ -1487,7 +1527,18 @@ async function saveXLSX(name, sheets) {
 const clean = o => { const c = Object.assign({}, o); delete c._row; return c; };
 
 const ACT = {
-  xShu: () => saveXLSX('Laporan_SHU_SMAN1Banjar.xlsx', [['SHU', calcSHU().rows.map(r => ({'Nama Anggota':r.nama,'Jasa Pinjaman':Math.round(r.jasa),'Porsi Jasa 60%':Math.round(r.porsiJasa),'Simpanan Wajib':Math.round(r.wajib),'Porsi Wajib 40%':Math.round(r.porsiWajib),'Total SHU':r.total}))]]),
+  xShu: () => {
+    const rows = calcSHU().rows.map(r => ({'Nama Anggota':r.nama,'Jasa Pinjaman':Math.round(r.jasa),'Porsi Jasa 60%':Math.round(r.porsiJasa),'Simpanan Wajib':Math.round(r.wajib),'Porsi Wajib 40%':Math.round(r.porsiWajib),'Total SHU':r.total}));
+    rows.push({
+      'Nama Anggota': 'TOTAL KESELURUHAN',
+      'Jasa Pinjaman': rows.reduce((a, b) => a + b['Jasa Pinjaman'], 0),
+      'Porsi Jasa 60%': rows.reduce((a, b) => a + b['Porsi Jasa 60%'], 0),
+      'Simpanan Wajib': rows.reduce((a, b) => a + b['Simpanan Wajib'], 0),
+      'Porsi Wajib 40%': rows.reduce((a, b) => a + b['Porsi Wajib 40%'], 0),
+      'Total SHU': rows.reduce((a, b) => a + b['Total SHU'], 0)
+    });
+    saveXLSX('Laporan_SHU_SMAN1Banjar.xlsx', [['SHU', rows]]);
+  },
   pPhu: () => {
     $('printArea').innerHTML = buildPhuFormalHTML();
     setTimeout(() => window.print(), 80);
@@ -1529,7 +1580,14 @@ const ACT = {
   xAll: () => saveXLSX('Data_Lengkap_Koperasi.xlsx', [['Anggota',D.anggota.map(clean)],['Simpanan',D.simpanan.map(clean)],['Pinjaman',D.pinjaman.map(clean)],['ArusKas',D.aruskas.map(clean)]]),
   xPeriode: () => {
     const a = val('c-dari'), b = val('c-sampai');
-    saveXLSX('Jurnal_Kas_Periode.xlsx', [['Jurnal Kas', D.aruskas.filter(k => (!a || parseDateISO(k.tanggal) >= a) && (!b || parseDateISO(k.tanggal) <= b)).map(clean)]]);
+    const rows = D.aruskas.filter(k => (!a || parseDateISO(k.tanggal) >= a) && (!b || parseDateISO(k.tanggal) <= b)).map(clean);
+    rows.push({
+      idtransaksi: 'TOTAL', tanggal: '', jeniskas: '', kategori: '', keterangan: 'Jumlah Mutasi Kas Periode Terpilih',
+      nominalmasuk: rows.reduce((s, r) => s + num(r.nominalmasuk), 0),
+      nominalkeluar: rows.reduce((s, r) => s + num(r.nominalkeluar), 0),
+      ref: ''
+    });
+    saveXLSX('Jurnal_Kas_Periode.xlsx', [['Jurnal Kas', rows]]);
   },
   pPeriode: () => {
     const a = val('c-dari'), b = val('c-sampai');
@@ -1617,6 +1675,8 @@ const ACT = {
     const shu = calcSHU().rows.find(r => r.nama.toLowerCase() === nama.toLowerCase());
     const yrLabel = SELECTED_YEAR === 'ALL' ? 'Semua Periode' : 'Tahun Buku ' + SELECTED_YEAR;
 
+    const totPlafPin = pin.reduce((t, p) => t + num(p.jumlahpinjaman), 0);
+    const totSisaPin = pin.filter(p => p.status === 'Disetujui').reduce((t, p) => t + num(p.sisapinjaman), 0);
     const pinRowsHTML = pin.length
       ? pin.map((p, i) => `<tr>
           <td style="text-align:center">${i + 1}</td>
@@ -1627,9 +1687,12 @@ const ACT = {
           <td style="text-align:center">${esc(p.status)}</td>
           <td style="text-align:right;font-weight:700">${rp(p.sisapinjaman)}</td>
           <td style="text-align:center">${num(p.sisatenor)}x</td>
-        </tr>`).join('')
+        </tr>`).join('') + `<tr class="sub-tot"><td colspan="2" style="text-align:right">TOTAL PINJAMAN</td><td style="text-align:right">${rp(totPlafPin)}</td><td colspan="3"></td><td style="text-align:right">${rp(totSisaPin)}</td><td></td></tr>`
       : '<tr><td colspan="8" style="text-align:center">Tidak memiliki riwayat pinjaman.</td></tr>';
 
+    const totSimPok = sim.reduce((t, s) => t + num(s.simpananpokok), 0);
+    const totSimWaj = sim.reduce((t, s) => t + num(s.simpananwajib), 0);
+    const totSimAll = sim.reduce((t, s) => t + num(s.total), 0);
     const simRowsHTML = sim.length
       ? sim.map((s, i) => `<tr>
           <td style="text-align:center">${i + 1}</td>
@@ -1637,7 +1700,7 @@ const ACT = {
           <td style="text-align:right">${rp(s.simpananpokok)}</td>
           <td style="text-align:right">${rp(s.simpananwajib)}</td>
           <td style="text-align:right;font-weight:600">${rp(s.total)}</td>
-        </tr>`).join('')
+        </tr>`).join('') + `<tr class="sub-tot"><td colspan="2" style="text-align:right">TOTAL SETORAN (${sim.length}x)</td><td style="text-align:right">${rp(totSimPok)}</td><td style="text-align:right">${rp(totSimWaj)}</td><td style="text-align:right">${rp(totSimAll)}</td></tr>`
       : '<tr><td colspan="5" style="text-align:center">Belum ada transaksi setoran pada periode ini.</td></tr>';
 
     $('printArea').innerHTML = `<div style="font-family:sans-serif;color:#000">
