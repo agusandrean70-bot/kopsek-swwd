@@ -190,7 +190,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">Satya Wahana Widya Dana 2026</div>
+    <div class="foot">Satya Wahana Wira Dharma 2026</div>
   </aside>
 
   <div class="main">
@@ -1525,6 +1525,20 @@ async function saveXLSX(name, sheets) {
   } catch (e) { busy(false); notice('Ekspor Gagal', e.message); }
 }
 const clean = o => { const c = Object.assign({}, o); delete c._row; return c; };
+function printDoc(fileName) {
+  const origTitle = document.title;
+  const safeName = String(fileName || origTitle).replace(/[\\/:*?"<>|]/g, '_').trim();
+  document.title = safeName;
+  const restore = () => {
+    document.title = origTitle;
+    window.removeEventListener('afterprint', restore);
+  };
+  window.addEventListener('afterprint', restore);
+  setTimeout(() => {
+    window.print();
+    setTimeout(restore, 1500);
+  }, 80);
+}
 
 const ACT = {
   xShu: () => {
@@ -1540,12 +1554,14 @@ const ACT = {
     saveXLSX('Laporan_SHU_SMAN1Banjar.xlsx', [['SHU', rows]]);
   },
   pPhu: () => {
+    const yr = SELECTED_YEAR === 'ALL' ? 'Semua_Periode' : SELECTED_YEAR;
     $('printArea').innerHTML = buildPhuFormalHTML();
-    setTimeout(() => window.print(), 80);
+    printDoc(`Laporan_PHU_${yr}_Koperasi_SMAN1_Banjar`);
   },
   pNeraca: () => {
+    const yr = SELECTED_YEAR === 'ALL' ? 'Semua_Periode' : SELECTED_YEAR;
     $('printArea').innerHTML = buildNeracaFormalHTML();
-    setTimeout(() => window.print(), 80);
+    printDoc(`Neraca_Keuangan_${yr}_Koperasi_SMAN1_Banjar`);
   },
   xPhu: () => {
     const rows = [
@@ -1659,7 +1675,8 @@ const ACT = {
         <div>Banjar, ${esc(b || new Date().toISOString().slice(0,10))}<br>Bendahara Koperasi SWWD<br><br><br><br><b>( ................................................. )</b></div>
       </div>
     </div>`;
-    setTimeout(() => window.print(), 80);
+    const pName = (a || 'Awal') + '_sd_' + (b || 'Akhir');
+    printDoc(`Jurnal_Kas_${pName}_Koperasi_SMAN1_Banjar`);
   },
   pAnggota: () => {
     const nama = val('c-nama').trim(), a = D.anggota.find(x => x.namaanggota.toLowerCase() === nama.toLowerCase());
@@ -1750,7 +1767,8 @@ const ACT = {
         <div>Bendahara Koperasi SWWD,<br><br><br><br><b>( ................................................. )</b></div>
       </div>
     </div>`;
-    setTimeout(() => window.print(), 80);
+    const yr = SELECTED_YEAR === 'ALL' ? 'Semua_Periode' : SELECTED_YEAR;
+    printDoc(`Laporan_Anggota_${a.namaanggota}_${yr}`);
   },
   pKesehatan: () => {
     const yA = val('ks-thn-a') || String(tahunBerjalan() - 1), yB = val('ks-thn-b') || String(tahunBerjalan());
@@ -1781,7 +1799,7 @@ const ACT = {
         <div>Banjar, Akhir Tahun Buku ${yB}<br>Bendahara Koperasi<br><br><br><br><b>( ..................................... )</b></div>
       </div>
     </div>`;
-    setTimeout(() => window.print(), 60);
+    printDoc(`Evaluasi_Kesehatan_RAT_${yA}_vs_${yB}_Koperasi_SMAN1_Banjar`);
   },
   pSettlement: () => {
     if (!currentSettlementData) { notice('Data Kosong', 'Lakukan perhitungan hak anggota terlebih dahulu.'); return; }
@@ -1830,7 +1848,7 @@ const ACT = {
         </div>
       </div>
     `;
-    setTimeout(() => window.print(), 60);
+    printDoc(`Berita_Acara_${alasan}_${a.namaanggota}`);
   },
   resetSettlement: () => {
     $('settle-empty').style.display = 'block';
