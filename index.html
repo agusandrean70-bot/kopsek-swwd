@@ -191,7 +191,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">SATYA WAHANA WIDYA DANA 2026</div>
+    <div class="foot">Satya Wahana Wira Dharma 2026</div>
   </aside>
 
   <div class="main">
@@ -801,6 +801,30 @@ a.btn{text-decoration:none}
           </div>
         </section>
 
+        <!-- PENGATURAN -->
+        <section class="pane" id="pane-pengaturan">
+          <div class="split">
+            <div class="card">
+              <h2>Pengaturan Pengurus, Kop &amp; Kas Tunai</h2>
+              <p class="d">Nilai tersimpan langsung ke sheet <b>Pengaturan</b> di Google Spreadsheet tanpa perlu ubah kode.</p>
+              <form id="f-pengaturan" class="fgrid" style="grid-template-columns:1fr">
+                <div class="f"><label for="cfg-kop">Nama Koperasi</label><input class="in" id="cfg-kop" required></div>
+                <div class="f"><label for="cfg-sek">Nama Sekolah / Unit</label><input class="in" id="cfg-sek" required></div>
+                <div class="f"><label for="cfg-tmp">Tempat Tanda Tangan / Surat</label><input class="in" id="cfg-tmp" required></div>
+                <div class="f"><label for="cfg-ket">Ketua Koperasi</label><input class="in" id="cfg-ket" required></div>
+                <div class="f"><label for="cfg-bend">Bendahara Koperasi</label><input class="in" id="cfg-bend" required></div>
+                <div class="f"><label for="cfg-kt">Saldo Awal Kas Tunai Bendahara (Rp)</label><input class="in money" id="cfg-kt" inputmode="numeric" required></div>
+                <button class="btn green full" type="submit">Simpan Pengaturan</button>
+              </form>
+            </div>
+            <div class="card">
+              <h2>Ringkasan Parameter Aktif</h2>
+              <p class="d">Digunakan otomatis pada Neraca, PHU, Buku Kas Bank, dan seluruh Surat/Formulir.</p>
+              <div class="tw"><table class="t"><thead><tr><th>Parameter</th><th>Nilai Aktif</th></tr></thead><tbody id="tb-pengaturan"></tbody></table></div>
+            </div>
+          </div>
+        </section>
+
       </div>
     </main>
   </div>
@@ -842,7 +866,7 @@ const TABS = [
   ['anggota','Daftar Anggota','users'],
   ['simpanan','Setoran Simpanan','coins'],['pinjaman','Pinjaman Anggota','loan'],['administrasi','Formulir & Surat Pinjaman','file'],['saldoawal','Simpanan Awal Tahun','cal'],
   ['aruskas','Kas Tunai & Arus Kas','file'],['kasbank','Buku Kas Bank','bank'],['shu','Sisa Hasil Usaha (SHU)','pct'],['phu','Hasil Usaha (PHU)','calc'],
-  ['neraca','Laporan Neraca','scale'],['cetak','Cetak dan Ekspor','print'],['database','Database','db']
+  ['neraca','Laporan Neraca','scale'],['cetak','Cetak dan Ekspor','print'],['database','Database','db'],['pengaturan','Pengaturan','edit']
 ];
 
 let SELECTED_YEAR = null; // diisi otomatis (default: tahun berjalan)
@@ -1990,6 +2014,25 @@ R.database = async () => {
   } catch (e) { info.textContent = 'Gagal memuat database: ' + String((e && e.message) || e); }
 };
 
+R.pengaturan = () => {
+  $('cfg-kop').value = cfg('nama_koperasi');
+  $('cfg-sek').value = cfg('nama_sekolah');
+  $('cfg-tmp').value = cfg('tempat_surat');
+  $('cfg-ket').value = cfg('ketua_nama');
+  $('cfg-bend').value = cfg('bendahara_nama');
+  setMoney('cfg-kt', cfg('kas_tunai_awal'));
+
+  const list = [
+    ['Nama Koperasi', cfg('nama_koperasi')],
+    ['Nama Sekolah / Unit', cfg('nama_sekolah')],
+    ['Tempat Surat / TTD', cfg('tempat_surat')],
+    ['Ketua Koperasi', cfg('ketua_nama')],
+    ['Bendahara Koperasi', cfg('bendahara_nama')],
+    ['Saldo Awal Kas Tunai', rp(cfg('kas_tunai_awal'))]
+  ];
+  $('tb-pengaturan').innerHTML = list.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('');
+};
+
 function memberInfo() {
   const nama = val('s-nama'), box = $('s-info');
   if (!nama.trim()) { box.innerHTML = ''; return; }
@@ -2464,6 +2507,16 @@ Sisa pokok pinjaman lama akan dilunasi otomatis dan selisih dana baru akan dicat
     }
   },
   'f-edit': async () => { const r = await run('editSimpanan', [val('e-id'), val('e-nama'), val('e-bln'), val('e-thn'), money('e-pokok'), money('e-wajib')], 'Menyimpan koreksi...'); if (r) $('ed').classList.remove('on'); },
+  'f-pengaturan': async () => {
+    await run('savePengaturan', [{
+      nama_koperasi: val('cfg-kop'),
+      nama_sekolah: val('cfg-sek'),
+      tempat_surat: val('cfg-tmp'),
+      ketua_nama: val('cfg-ket'),
+      bendahara_nama: val('cfg-bend'),
+      kas_tunai_awal: money('cfg-kt')
+    }], 'Menyimpan pengaturan...');
+  },
   'f-calc-settle': async () => {
     const nama = val('set-nama').trim();
     if (!nama) { notice('Pilih Anggota', 'Silakan pilih nama anggota terlebih dahulu.'); return; }
@@ -2520,7 +2573,7 @@ const NAV_GROUPS = [
   {id:'pinjaman-group', label:'Pinjaman', icon:'loan', children:[['pinjaman','Pengajuan & Riwayat Pinjaman'],['administrasi','Formulir & Surat Pinjaman']]},
   {id:'keuangan-group', label:'Keuangan', icon:'file', children:[['aruskas','Kas Tunai & Arus Kas'],['kasbank','Buku Kas Bank']]},
   {id:'laporan-group', label:'Laporan', icon:'scale', children:[['shu','Sisa Hasil Usaha (SHU)'],['phu','Perhitungan Hasil Usaha (PHU)'],['neraca','Laporan Neraca'],['cetak','Cetak dan Ekspor']]},
-  {id:'database-group', label:'Database', icon:'db', children:[['database','Spreadsheet & Database']]}
+  {id:'database-group', label:'Database', icon:'db', children:[['database','Spreadsheet & Database'],['pengaturan','Pengaturan']]}
 ];
 let openNavGroup = null;
 const icon = id => `<svg class="ic" aria-hidden="true"><use href="#i-${id}"></use></svg>`;
