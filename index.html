@@ -1113,22 +1113,29 @@ function getFinancialSnapshot(targetYear) {
 function derive() {
   S = getFinancialSnapshot(SELECTED_YEAR);
   S.beban = {}; S.biaya = 0;
+  let jasaT = 0, adminT = 0, lainT = 0;
   const filterYear = SELECTED_YEAR === 'ALL' ? null : Number(SELECTED_YEAR);
   D.aruskas.forEach(k => {
     const isoDate = parseDateISO(k.tanggal);
     const trxYear = Number(isoDate.slice(0, 4));
+    const kat = String(k.kategori || '').trim();
     if (!filterYear || trxYear === filterYear) {
+      const m = num(k.nominalmasuk);
       const o = num(k.nominalkeluar);
-      if (o > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan' && k.kategori !== 'Pembagian SHU') {
-        S.beban[k.kategori] = (S.beban[k.kategori] || 0) + o;
+      if (m > 0) {
+        if (kat === 'Jasa Pinjaman') jasaT += m;
+        else if (kat === 'Biaya Administrasi') adminT += m;
+        else if (kat === 'Pendapatan Lain' || kat === 'Pendapatan Lainnya') lainT += m;
+      }
+      if (o > 0 && kat !== 'Penyaluran Pinjaman' && kat !== 'Pengembalian Simpanan' && kat !== 'Pembagian SHU') {
+        S.beban[kat] = (S.beban[kat] || 0) + o;
         S.biaya += o;
       }
     }
   });
-  S.jasa = S.cm['Jasa Pinjaman'] || 0;
-  S.admin = S.cm['Biaya Administrasi'] || 0;
-  const known = ['Simpanan Pokok','Simpanan Wajib','Pengembalian Pokok','Jasa Pinjaman','Biaya Administrasi'];
-  S.lain = Object.keys(S.cm).filter(k => known.indexOf(k) < 0).reduce((a, k) => a + S.cm[k], 0);
+  S.jasa = jasaT;
+  S.admin = adminT;
+  S.lain = lainT;
   S.pendapatan = S.jasa + S.admin + S.lain;
   S.phu = S.pendapatan - S.biaya;
 }
