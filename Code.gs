@@ -24,7 +24,8 @@ const SCHEMA = {
   ],
   Simpanan: ['ID Simpanan', 'Nama Anggota', 'Bulan Buku', 'Tahun Buku', 'Simpanan Pokok', 'Simpanan Wajib', 'Total', 'Tanggal Input'],
   Pinjaman: ['ID Pinjaman', 'Nama Anggota', 'Jumlah Pinjaman', 'Tenor', 'Status', 'Tanggal Pengajuan', 'Angsuran Bulanan', 'Sisa Pinjaman', 'Sisa Tenor', 'Tahun Pinjaman'],
-  ArusKas: ['ID Transaksi', 'Tanggal', 'Jenis Kas', 'Kategori', 'Keterangan', 'Nominal Masuk', 'Nominal Keluar', 'Ref']
+  ArusKas: ['ID Transaksi', 'Tanggal', 'Jenis Kas', 'Kategori', 'Keterangan', 'Nominal Masuk', 'Nominal Keluar', 'Ref', 'Saluran'],
+  Pengaturan: ['Kunci', 'Nilai', 'Keterangan']
 };
 
 const NUM_KEYS = [
@@ -75,7 +76,7 @@ function doPost(e) {
     }
     const handlers = {
       getKoperasiData, addAnggota, addSaldoAwal, addSimpanan, editSimpanan,
-      addPinjaman, updateStatusPinjaman, addBiayaPengeluaran, deleteBiayaPengeluaran,
+      addPinjaman, addPinjamanKompensasi, updateStatusPinjaman, addBiayaPengeluaran, deleteBiayaPengeluaran,
       getMemberSettlement, processMemberExit, getDatabaseInfo
     };
     const action = String(body.action || '');
@@ -204,7 +205,18 @@ function ensureSchema_(force) {
     sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold').setBackground('#11223F').setFontColor('#FFFFFF');
     sh.setFrozenRows(1);
   });
-  props.setProperty('schema_v', 'v2.3');
+  const shSet = ss.getSheetByName('Pengaturan');
+  if (shSet && shSet.getLastRow() < 2) {
+    shSet.getRange(2, 1, 6, 3).setValues([
+      ['nama_koperasi', 'KOPERASI SATYA WAHANA WIDYA DANA', 'Nama resmi koperasi'],
+      ['nama_sekolah', 'SMA NEGERI 1 BANJAR', 'Unit sekolah'],
+      ['tempat_surat', 'Banyuatis', 'Tempat penandatanganan dokumen/laporan'],
+      ['ketua_nama', 'Putu Yasawan', 'Ketua Koperasi SWWD'],
+      ['bendahara_nama', 'Ni Putu Yayuk Ari Santini', 'Bendahara Koperasi SWWD'],
+      ['kas_tunai_awal', 11004000, 'Saldo Kas Tunai di tangan Bendahara']
+    ]);
+  }
+  props.setProperty('schema_v', 'v2.4');
 }
 
 function rows_(name) {
@@ -284,12 +296,31 @@ function findMember_(nama) {
   return m;
 }
 
-function kasObj_(id, tgl, kategori, ket, masuk, keluar, ref) {
+function kasObj_(id, tgl, kategori, ket, masuk, keluar, ref, saluran) {
   const pasif = ['Jasa Pinjaman', 'Biaya Administrasi'].indexOf(kategori) !== -1 || keluar > 0 && kategori !== 'Penyaluran Pinjaman';
   return {
     idtransaksi: id, tanggal: tgl, jeniskas: pasif ? 'Pasif' : 'Aktif', kategori: kategori,
-    keterangan: ket, nominalmasuk: masuk || 0, nominalkeluar: keluar || 0, ref: ref || ''
+    keterangan: ket, nominalmasuk: masuk || 0, nominalkeluar: keluar || 0, ref: ref || '',
+    saluran: saluran || 'Bank'
   };
+}
+
+function getPengaturan_() {
+  const cfg = {
+    nama_koperasi: 'KOPERASI SATYA WAHANA WIDYA DANA',
+    nama_sekolah: 'SMA NEGERI 1 BANJAR',
+    tempat_surat: 'Banyuatis',
+    ketua_nama: 'Putu Yasawan',
+    bendahara_nama: 'Ni Putu Yayuk Ari Santini',
+    kas_tunai_awal: 11004000
+  };
+  try {
+    rows_('Pengaturan').forEach(r => {
+      const k = String(r.kunci || '').trim();
+      if (k) cfg[k] = (k === 'kas_tunai_awal') ? cleanNumber(r.nilai) : String(r.nilai || '').trim();
+    });
+  } catch (e) {}
+  return cfg;
 }
 
 function buildData_() {
@@ -325,12 +356,15 @@ function buildData_() {
 
   const availableYears = Array.from(yearSet).sort((a, b) => a - b);
 
+  aruskas.forEach(k => { if (!k.saluran) k.saluran = 'Bank'; });
+
   return {
     success: true,
     anggota: anggota,
     simpanan: simpanan,
     pinjaman: pinjaman,
     aruskas: aruskas,
+    pengaturan: getPengaturan_(),
     availableYears: availableYears,
     currentYear: thisYear_(),
     ts: Date.now()
@@ -549,6 +583,77 @@ function addPinjaman(nama, jumlah, tenor) {
   });
 }
 
+function addPinjamanKompensasi(nama, plafonBaru, tenor, angsuranBulanan, keterangan) {
+  return tx_(() => {
+    const ang = findMember_(nama);
+    const plaf = Math.round(cleanNumber(plafonBaru));
+    const tnr = Math.round(cleanNumber(tenor)) || 12;
+    if (plaf <= 0) throw new Error('Plafon pinjaman baru harus lebih dari 0!');
+    if (tnr < 1) throw new Error('Tenor minimal 1 bulan!');
+
+    const aktifLoans = rows_('Pinjaman').filter(
+      p => p.namaanggota.trim().toLowerCase() === ang.namaanggota.trim().toLowerCase() &&
+           p.status === 'Disetujui' && cleanNumber(p.sisapinjaman) > 0
+    );
+    const sisaLama = aktifLoans.reduce((a, b) => a + cleanNumber(b.sisapinjaman), 0);
+    if (plaf <= sisaLama) {
+      throw new Error('Plafon pinjaman baru (' + rp_(plaf) + ') harus lebih besar dari sisa pokok pinjaman lama (' + rp_(sisaLama) + ').');
+    }
+
+    const tambahanBaru = plaf - sisaLama;
+    const admin = Math.round(tambahanBaru * ADMIN_RATE);
+    const danaBersih = tambahanBaru - admin;
+    const angs = Math.round(cleanNumber(angsuranBulanan)) > 0 ? Math.round(cleanNumber(angsuranBulanan)) : Math.round(plaf / tnr);
+    const tgl = today_();
+
+    // 1. Lunasi pinjaman lama
+    aktifLoans.forEach(l => {
+      updateObj_('Pinjaman', l._row, { status: 'Lunas', sisapinjaman: 0, sisatenor: 0 });
+    });
+    if (cleanNumber(ang.sisapinjamanawalsekarang) > 0) {
+      updateObj_('Anggota', ang._row, { sisapinjamanawalsekarang: 0, sisatenorawal: 0 });
+    }
+
+    // 2. Buat pinjaman baru dengan plafon penuh setelah kompensasi
+    const idBaru = idGen_('Pinjaman', 'PJN', 3)();
+    appendObjs_('Pinjaman', [{
+      idpinjaman: idBaru,
+      namaanggota: ang.namaanggota,
+      jumlahpinjaman: plaf,
+      tenor: tnr,
+      status: 'Disetujui',
+      tanggalpengajuan: tgl,
+      angsuranbulanan: angs,
+      sisapinjaman: plaf,
+      sisatenor: tnr,
+      tahunpinjaman: thisYear_()
+    }]);
+
+    // 3. Catat mutasi kas bank: pencairan tambahan pinjaman baru & pendapatan admin 1%
+    const nextTrx = idGen_('ArusKas', 'TRX', 4);
+    const ketNote = String(keterangan || '').trim();
+    const rowsKas = [
+      kasObj_(
+        nextTrx(), tgl, 'Penyaluran Pinjaman',
+        'Pencairan Kompensasi ' + idBaru + ' - ' + ang.namaanggota + ' (Plafon ' + rp_(plaf) + ', Kompensasi Sisa ' + rp_(sisaLama) + ')' + (ketNote ? ' - ' + ketNote : ''),
+        0, tambahanBaru, idBaru, 'Bank'
+      )
+    ];
+    if (admin > 0) {
+      rowsKas.push(
+        kasObj_(
+          nextTrx(), tgl, 'Biaya Administrasi',
+          'Pendapatan Admin 1% Kompensasi ' + idBaru + ' - ' + ang.namaanggota,
+          admin, 0, idBaru, 'Bank'
+        )
+      );
+    }
+    appendObjs_('ArusKas', rowsKas);
+
+    return 'Pinjaman kompensasi ' + idBaru + ' (' + ang.namaanggota + ') berhasil diproses! Dana bersih diterima anggota: ' + rp_(danaBersih) + '.';
+  });
+}
+
 function updateStatusPinjaman(idPinjaman, status) {
   return tx_(() => {
     if (['Disetujui', 'Ditolak', 'Lunas'].indexOf(status) === -1) throw new Error('Status tidak valid!');
@@ -574,15 +679,16 @@ function updateStatusPinjaman(idPinjaman, status) {
   });
 }
 
-function addBiayaPengeluaran(kategori, nominal, keterangan, tanggal) {
+function addBiayaPengeluaran(kategori, nominal, keterangan, tanggal, saluran) {
   return tx_(() => {
     const n = Math.round(cleanNumber(nominal));
     if (!kategori) throw new Error('Kategori pengeluaran wajib diisi!');
     if (n <= 0) throw new Error('Nominal pengeluaran harus lebih dari 0!');
     const tgl = fmtDate_(tanggal) || today_();
     const id = idGen_('ArusKas', 'TRX', 4)();
-    appendObjs_('ArusKas', [kasObj_(id, tgl, kategori, String(keterangan || '').trim() || ('Biaya ' + kategori), 0, n, '')]);
-    return 'Pengeluaran kas ' + rp_(n) + ' berhasil dibukukan.';
+    const sal = (saluran === 'Tunai') ? 'Tunai' : 'Bank';
+    appendObjs_('ArusKas', [kasObj_(id, tgl, kategori, String(keterangan || '').trim() || ('Biaya ' + kategori), 0, n, '', sal)]);
+    return 'Pengeluaran kas (' + sal + ') ' + rp_(n) + ' berhasil dibukukan.';
   });
 }
 
