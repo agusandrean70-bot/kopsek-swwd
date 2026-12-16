@@ -1431,17 +1431,21 @@ function renderMonitoring() {
     });
     const gap = lastIdx >= 0 ? Math.max(0, (selM - 1) - lastIdx) : selM;
     const sisaPj = activeLoans(a.namaanggota).reduce((acc, p) => acc + num(p.sisapinjaman), 0);
+    const hasWajib = num(a.simpananwajibawal) > 0 || D.simpanan.some(s => s.namaanggota.trim().toLowerCase() === nm && num(s.simpananwajib) > 0);
+    const hasActiveObligation = sisaPj > 0 || hasWajib;
 
     let statusBadge = '<span class="badge b-ok">Sudah Bayar</span>';
-    if (gap === 1) {
+    if (!hasActiveObligation) {
+      statusBadge = '<span class="badge b-mut">Lunas / Bebas Tagihan</span>';
+    } else if (gap === 1) {
       statusBadge = '<span class="badge b-wait">Belum Bayar Bulan Ini (1 Bln)</span>';
     } else if (gap === 2) {
       statusBadge = '<span class="badge b-info">Jeda 2 Bln (Cek Jadwal 3 Bln)</span>';
     } else if (gap >= 3) {
       statusBadge = `<span class="badge b-no">Nunggak ${gap} Bulan</span>`;
     }
-    return { nama: a.namaanggota, lastLabel, gap, sisaPj, statusBadge };
-  }).filter(x => x.gap > 0).sort((a, b) => b.gap - a.gap || b.sisaPj - a.sisaPj);
+    return { nama: a.namaanggota, lastLabel, gap, sisaPj, hasActiveObligation, statusBadge };
+  }).filter(x => x.gap > 0 && x.hasActiveObligation).sort((a, b) => b.gap - a.gap || b.sisaPj - a.sisaPj);
 
   if (badge) badge.textContent = list.length + ' Anggota Belum Bayar (' + (BULAN[selM - 1] || '') + ')';
 
