@@ -191,7 +191,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">KOPERASI SATYA WAHANA WIDYA DANA 2026</div>
+    <div class="foot">SATYA WAHANA WIDYA DANA 2026</div>
   </aside>
 
   <div class="main">
@@ -550,8 +550,9 @@ a.btn{text-decoration:none}
                 </div>
                 <div class="fgrid" style="grid-template-columns:1fr 1fr">
                   <div class="f"><label for="km-angs">Angsuran Pokok / Bln (Rp)</label><input class="in money" id="km-angs" inputmode="numeric" placeholder="Otomatis / isi manual"></div>
-                  <div class="f"><label for="km-tgl">Tanggal Pengajuan</label><input class="in" id="km-tgl" type="date" required></div>
+                  <div class="f"><label for="km-admin">Biaya Admin (Rp — Bisa Diedit)</label><input class="in money" id="km-admin" inputmode="numeric" data-manual="0" placeholder="Otomatis 1% plafon baru"></div>
                 </div>
+                <div class="f"><label for="km-tgl">Tanggal Pengajuan</label><input class="in" id="km-tgl" type="date" required></div>
                 <div class="f"><label for="km-ket">Keperluan Pinjaman</label><input class="in" id="km-ket" placeholder="Contoh: Keperluan keluarga / pendidikan"></div>
                 <div class="total" style="background:#ecfdf5;border-color:#6ee7b7">
                   <span style="color:#064e3b">Dana Bersih Diterima Anggota (Setelah Kompensasi &amp; Admin 1%):</span>
@@ -1727,8 +1728,13 @@ function updateKompensasiPreview() {
   const jasaBln = Math.round(plaf * INTEREST);
   const totAngsBln = angsPokok + jasaBln;
   const tambahanBaru = Math.max(0, plaf - sisaLama);
-  const potAdmin = Math.round(tambahanBaru * INTEREST);
-  const danaBersih = Math.max(0, tambahanBaru - potAdmin);
+  const adminEl = $('km-admin');
+  const defaultAdmin = Math.round(plaf * INTEREST);
+  if (adminEl && adminEl.dataset.manual !== '1') {
+    adminEl.value = defaultAdmin > 0 ? defaultAdmin.toLocaleString('id-ID') : '';
+  }
+  const potAdmin = adminEl && adminEl.dataset.manual === '1' ? money('km-admin') : defaultAdmin;
+  const danaBersih = tambahanBaru - potAdmin;
 
   $('km-net-out').textContent = rp(danaBersih);
 
@@ -1750,7 +1756,7 @@ function updateKompensasiPreview() {
         <tr><td>1. Plafon Pinjaman Baru yang Diajukan</td><td style="text-align:right;width:180px"><b>${rp(plaf)}</b></td></tr>
         <tr><td>2. Dikurangi: Pelunasan Sisa Pokok Pinjaman Lama</td><td style="text-align:right;color:#b91c1c">(${rp(sisaLama)})</td></tr>
         <tr class="sub-tot"><td>3. Tambahan Pinjaman Baru (1 - 2)</td><td style="text-align:right">${rp(tambahanBaru)}</td></tr>
-        <tr><td>4. Dikurangi: Biaya Administrasi 1% dari Tambahan Baru</td><td style="text-align:right;color:#b91c1c">(${rp(potAdmin)})</td></tr>
+        <tr><td>4. Dikurangi: Biaya Administrasi</td><td style="text-align:right;color:#b91c1c">(${rp(potAdmin)})</td></tr>
         <tr class="grand-tot"><td>5. DANA BERSIH DITERIMA PEMOHON (3 - 4)</td><td style="text-align:right">${rp(danaBersih)}</td></tr>
       </tbody>
     </table>
@@ -2519,7 +2525,9 @@ const FORMS = {
     if (await ask('Konfirmasi Pinjaman Kompensasi', `Proses pengajuan kompensasi atas nama ${nama} dengan plafon baru ${rp(plaf)} (${tnr} bulan)?
 
 Sisa pokok pinjaman lama akan dilunasi otomatis dan selisih dana baru akan dicatat pada Buku Kas Bank.`, 'Ya, Proses Kompensasi', 'green')) {
-      const r = await run('addPinjamanKompensasi', [nama, plaf, tnr, angs, val('km-ket')], 'Memproses pinjaman kompensasi...', true);
+      const adminEl = $('km-admin');
+      const potAdminFinal = adminEl && adminEl.dataset.manual === '1' ? money('km-admin') : Math.round(plaf * INTEREST);
+      const r = await run('addPinjamanKompensasi', [nama, plaf, tnr, angs, val('km-ket'), potAdminFinal], 'Memproses pinjaman kompensasi...', true);
       if (r) updateKompensasiPreview();
     }
   },
@@ -2700,6 +2708,8 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (t.id === 's-nama') memberInfo();
     else if (t.id === 'p-jumlah' || t.id === 'p-tenor') prevPinjam();
     else if (t.id === 'kp-bln' || t.id === 'kp-thn') period();
+    else if (t.id === 'km-admin') { t.dataset.manual = t.value.trim() === '' ? '0' : '1'; updateKompensasiPreview(); }
+    else if (t.id === 'km-plafon') { if ($('km-admin')) $('km-admin').dataset.manual = '0'; updateKompensasiPreview(); }
     else if (t.id && t.id.startsWith('km-')) updateKompensasiPreview();
     else if (t.id && t.id.startsWith('pn-')) updatePinjamNamaPreview();
     else if (t.id && t.id.startsWith('sp-')) updatePernyataanPreview();
