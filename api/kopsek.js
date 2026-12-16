@@ -14,7 +14,6 @@ const ALLOWED_ACTIONS = [
   'processMemberExit',
   'getDatabaseInfo'
 ];
-];
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
