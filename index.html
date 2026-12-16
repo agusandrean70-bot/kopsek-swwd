@@ -191,7 +191,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">SATYA WAHANA WIDYA DANA 2026</div>
+    <div class="foot">KOPERASI SATYA WAHANA WIDYA DANA 2026</div>
   </aside>
 
   <div class="main">
@@ -970,8 +970,13 @@ async function gcall(fn, args) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: fn, args: args || [] })
   });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  const raw = await response.text();
+  let payload = {};
+  try { payload = JSON.parse(raw); } catch (_) {}
+  if (!response.ok) {
+    const detail = payload.error || (raw && raw.replace(/<[^>]+>/g, ' ').trim().slice(0, 220)) || '';
+    throw new Error(`HTTP ${response.status}${detail ? ': ' + detail : ''}`);
+  }
   return payload;
 }
 async function run(fn, args, text, keepMsg) {
@@ -1044,7 +1049,7 @@ function setData(d) {
   
   showContent();
   renderTab(cur);
-  try { localStorage.setItem('kop_snap_v23', JSON.stringify(D)); } catch (e) {}
+  try { localStorage.setItem('kop_snap_v25', JSON.stringify(D)); } catch (e) {}
 }
 
 function getFinancialSnapshot(targetYear) {
@@ -1092,18 +1097,23 @@ function getFinancialSnapshot(targetYear) {
   snap.sp = snap.spA + (snap.cm['Simpanan Pokok'] || 0);
   snap.sw = snap.swA + (snap.cm['Simpanan Wajib'] || 0) - (snap.ck['Pengembalian Simpanan'] || 0);
   
-  let jasaT = 0, adminT = 0, biayaT = 0;
+  let jasaT = 0, adminT = 0, lainT = 0, biayaT = 0;
   D.aruskas.forEach(k => {
     const isoDate = parseDateISO(k.tanggal);
     const trxYear = Number(isoDate.slice(0, 4));
+    const kat = String(k.kategori || '').trim();
     if (!filterYear || trxYear === filterYear) {
-      if (k.kategori === 'Jasa Pinjaman') jasaT += num(k.nominalmasuk);
-      if (k.kategori === 'Biaya Administrasi') adminT += num(k.nominalmasuk);
-      if (num(k.nominalkeluar) > 0 && k.kategori !== 'Penyaluran Pinjaman' && k.kategori !== 'Pengembalian Simpanan' && k.kategori !== 'Pembagian SHU') biayaT += num(k.nominalkeluar);
+      const m = num(k.nominalmasuk), o = num(k.nominalkeluar);
+      if (m > 0) {
+        if (kat === 'Jasa Pinjaman') jasaT += m;
+        else if (kat === 'Biaya Administrasi') adminT += m;
+        else if (kat === 'Pendapatan Lain' || kat === 'Pendapatan Lainnya') lainT += m;
+      }
+      if (o > 0 && kat !== 'Penyaluran Pinjaman' && kat !== 'Pengembalian Simpanan' && kat !== 'Pembagian SHU') biayaT += o;
     }
   });
 
-  snap.pendapatan = jasaT + adminT;
+  snap.pendapatan = jasaT + adminT + lainT;
   snap.biaya = biayaT;
   snap.phu = snap.pendapatan - snap.biaya;
   snap.modalSendiri = snap.sp + snap.sw + Math.max(0, snap.phu);
@@ -2714,7 +2724,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   switchTab('dashboard');
   try {
-    const snap = JSON.parse(localStorage.getItem('kop_snap_v23') || 'null');
+    const snap = JSON.parse(localStorage.getItem('kop_snap_v25') || 'null');
     if (snap && snap.anggota) { setData(snap); setSync('warn', 'Memperbarui...'); }
   } catch (e) {}
   load(false);
