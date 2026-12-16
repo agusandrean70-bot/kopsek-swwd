@@ -322,6 +322,35 @@ a.btn{text-decoration:none}
           </div>
         </section>
 
+          <!-- Monitoring Status Setoran & Tunggakan Bulanan -->
+          <div class="card" style="border:1.5px solid #fcd34d;background:linear-gradient(180deg,#ffffff,#fffbeb)">
+            <div class="tools">
+              <div>
+                <h2 style="color:#78350f">Monitoring Setoran &amp; Tunggakan Anggota</h2>
+                <p class="d" style="margin:0">Catatan: Anggota yang biasa bayar tiap 3 bulan sekali akan terlihat jeda setoran normalnya di sini.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <select class="in" id="mon-bln" style="width:145px"></select>
+                <span class="badge b-wait" id="mon-summary-badge">Memeriksa...</span>
+              </div>
+            </div>
+            <div class="tw" style="max-height:320px">
+              <table class="t compact">
+                <thead>
+                  <tr>
+                    <th>Nama Anggota</th>
+                    <th>Setoran Terakhir</th>
+                    <th class="c">Jarak Bulan</th>
+                    <th class="r">Sisa Pinjaman</th>
+                    <th class="c">Status Pantauan</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-monitoring"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- KESEHATAN KOPERASI (EVALUASI RAT) -->
         <section class="pane" id="pane-kesehatan">
           <div class="card">
@@ -1225,6 +1254,7 @@ R.dashboard = () => {
   $('s-piut').textContent = rp(S.piutang);
   $('s-kas').textContent = rp(S.kas);
   period();
+  renderMonitoring();
 
   const currentY = SELECTED_YEAR === 'ALL' ? tahunBerjalan() : Number(SELECTED_YEAR);
   const prevY = currentY - 1;
@@ -1334,6 +1364,56 @@ R.dashboard = () => {
     return `<tr class="tot"><td colspan="2">TOTAL (${all.length} Data)</td><td class="r">${rp(tPlaf)}</td><td class="c">-</td><td class="r">${rp(tAngs)}</td><td class="r">${rp(tJasa)}</td><td class="r">${rp(tTagih)}</td><td class="r">${rp(tSisa)}</td><td class="c">-</td></tr>`;
   });
 };
+
+function renderMonitoring() {
+  const tb = $('tb-monitoring');
+  const badge = $('mon-summary-badge');
+  if (!tb) return;
+
+  const yr = SELECTED_YEAR === 'ALL' ? tahunBerjalan() : Number(SELECTED_YEAR);
+  const selM = Number(val('mon-bln') || (new Date().getMonth() + 1));
+
+  const aktif = D.anggota.filter(a => a.statusanggota === 'Aktif' || !a.statusanggota);
+  const list = aktif.map(a => {
+    const nm = a.namaanggota.trim().toLowerCase();
+    const simY = D.simpanan.filter(s => s.namaanggota.trim().toLowerCase() === nm && num(s.tahunbuku) === yr);
+    let lastIdx = -1, lastLabel = 'Belum ada di ' + yr;
+    simY.forEach(s => {
+      const idx = BULAN.indexOf(s.bulanbuku);
+      if (idx >= lastIdx) {
+        lastIdx = idx;
+        lastLabel = s.bulanbuku + ' ' + yr;
+      }
+    });
+    const gap = lastIdx >= 0 ? Math.max(0, (selM - 1) - lastIdx) : selM;
+    const sisaPj = activeLoans(a.namaanggota).reduce((acc, p) => acc + num(p.sisapinjaman), 0);
+
+    let statusBadge = '<span class="badge b-ok">Sudah Bayar</span>';
+    if (gap === 1) {
+      statusBadge = '<span class="badge b-wait">Belum Bayar Bulan Ini (1 Bln)</span>';
+    } else if (gap === 2) {
+      statusBadge = '<span class="badge b-info">Jeda 2 Bln (Cek Jadwal 3 Bln)</span>';
+    } else if (gap >= 3) {
+      statusBadge = `<span class="badge b-no">Nunggak ${gap} Bulan</span>`;
+    }
+    return { nama: a.namaanggota, lastLabel, gap, sisaPj, statusBadge };
+  }).filter(x => x.gap > 0).sort((a, b) => b.gap - a.gap || b.sisaPj - a.sisaPj);
+
+  if (badge) badge.textContent = list.length + ' Anggota Belum Bayar (' + (BULAN[selM - 1] || '') + ')';
+
+  if (!list.length) {
+    tb.innerHTML = '<tr><td class="empty" colspan="5">Seluruh anggota aktif sudah tercatat melakukan setoran pada bulan terpilih.</td></tr>';
+    return;
+  }
+
+  tb.innerHTML = list.map(x => `<tr>
+    ${td('Nama', `<b>${esc(x.nama)}</b>`)}
+    ${td('Terakhir', esc(x.lastLabel))}
+    ${td('Jarak', x.gap + ' bln', 'c')}
+    ${td('Sisa Pinjaman', x.sisaPj > 0 ? `<b class="neg">${rp(x.sisaPj)}</b>` : 'Rp 0', 'r')}
+    ${td('Status', x.statusBadge, 'c')}
+  </tr>`).join('');
+}
 
 function period() {
   const y = String(val('kp-thn') || (SELECTED_YEAR === 'ALL' ? new Date().getFullYear() : SELECTED_YEAR));
@@ -2649,6 +2729,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('s-bln').innerHTML = bl; $('e-bln').innerHTML = bl; $('s-bln').value = BULAN[new Date().getMonth()];
   $('kp-bln').innerHTML = '<option value="All">Semua Bulan</option>' + BULAN.map((b, i) => `<option value="${('0' + (i + 1)).slice(-2)}">${b}</option>`).join('');
   $('kp-thn').value = curY; $('s-thn').value = curY; $('sa-tahun').value = curY;
+  if ($('mon-bln')) {
+    $('mon-bln').innerHTML = BULAN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('');
+    $('mon-bln').value = String(new Date().getMonth() + 1);
+  }
   $('kb-bln').innerHTML = BULAN.map((b, i) => `<option value="${('0' + (i + 1)).slice(-2)}">${b}</option>`).join('');
   $('kb-bln').value = ('0' + (new Date().getMonth() + 1)).slice(-2);
   $('kb-thn').value = curY;
@@ -2720,6 +2804,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = e.target.id;
     if (id === 's-nama') memberInfo();
     if (id === 'kp-bln') period();
+    if (id === 'mon-bln') renderMonitoring();
     if (id && id.startsWith('km-')) updateKompensasiPreview();
     if (id && id.startsWith('pn-')) updatePinjamNamaPreview();
     if (id && id.startsWith('sp-')) updatePernyataanPreview();
