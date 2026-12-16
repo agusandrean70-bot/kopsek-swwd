@@ -82,8 +82,8 @@ a.btn{text-decoration:none}
 .t tr.tot td{background:#e0e7ff;font-weight:800;color:#1e3a8a;position:sticky;bottom:0;z-index:2;box-shadow:inset 0 2px 0 #6366f1}
 .t.compact th,.t.compact td{padding:8px 7px;font-size:12.5px}
 .t.compact th{white-space:normal;line-height:1.25}
-.col-kat{width:130px;max-width:140px;white-space:normal !important;word-break:break-word;line-height:1.3}
-.col-ket{min-width:190px;max-width:340px;white-space:normal !important;word-break:break-word;line-height:1.35}
+.col-kat{min-width:118px;max-width:145px;white-space:normal !important;word-break:normal;overflow-wrap:break-word;line-height:1.3}
+.col-ket{min-width:190px;white-space:normal !important;word-break:normal;overflow-wrap:break-word;line-height:1.35}
 .report-paper{border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(14px,2.5vw,26px);background:#fff;max-width:960px;margin:0 auto}
 .report-kop{text-align:center;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:16px}
 .report-kop h3{margin:0;font-size:16px;letter-spacing:.3px;color:#0f172a}
@@ -148,8 +148,9 @@ a.btn{text-decoration:none}
 .nav-children{display:none;flex-direction:column;gap:3px;padding:2px 0 5px}
 .nav-group.open .nav-children{display:flex}
 
-@media (min-width:1100px){
-  .split{grid-template-columns:minmax(340px,400px) minmax(0,1fr)}
+@media (min-width:1024px){
+  .split{grid-template-columns:minmax(320px,370px) minmax(0,1fr)}
+  .split.kas-split{grid-template-columns:minmax(265px,295px) minmax(0,1fr)}
   .in{min-height:40px;font-size:14px}.btn{min-height:40px}
 }
 @media (max-width:699px){
@@ -190,7 +191,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">Satya Wahana Widya Dana 2026</div>
+    <div class="foot">Satya Wahana Wira Dana 2026</div>
   </aside>
 
   <div class="main">
@@ -552,21 +553,21 @@ a.btn{text-decoration:none}
 
         <!-- ARUS KAS -->
         <section class="pane" id="pane-aruskas">
-          <div class="split">
-            <div class="card">
-              <h2>Catat Pengeluaran Kas</h2>
-              <p class="d">Kas masuk otomatis dicatat saat ada setoran simpanan atau cicilan pinjaman.</p>
-              <form id="f-keluar" class="fgrid" style="grid-template-columns:1fr">
+          <div class="split kas-split">
+            <div class="card" style="padding:14px 16px">
+              <h2 style="font-size:15px">Catat Pengeluaran Kas</h2>
+              <p class="d" style="font-size:12px;margin-bottom:10px">Kas masuk tercatat otomatis dari setoran anggota.</p>
+              <form id="f-keluar" class="fgrid" style="grid-template-columns:1fr;gap:9px">
                 <div class="f"><label for="k-kat">Kategori</label><select class="in" id="k-kat"><option>Biaya Kantor &amp; ATK</option><option>Honor Pengurus</option><option>Konsumsi Rapat</option><option>Beban Listrik &amp; Internet</option><option>Beban Operasional Lain</option><option>Pembagian SHU</option></select></div>
-                <div class="f"><label for="k-nom">Nominal (Rp)</label><input class="in money" id="k-nom" inputmode="numeric" autocomplete="off" required></div>
+                <div class="f"><label for="k-nom">Nominal (Rp)</label><input class="in money" id="k-nom" inputmode="numeric" autocomplete="off" required placeholder="0"></div>
                 <div class="f"><label for="k-tgl">Tanggal</label><input class="in" id="k-tgl" type="date" required></div>
-                <div class="f"><label for="k-ket">Keterangan</label><textarea class="in" id="k-ket" rows="3" placeholder="Rincian pengeluaran kas..."></textarea></div>
+                <div class="f"><label for="k-ket">Keterangan</label><textarea class="in" id="k-ket" rows="2" style="min-height:62px" placeholder="Rincian pengeluaran..."></textarea></div>
                 <button class="btn red full" type="submit">Simpan Kas Keluar</button>
               </form>
             </div>
-            <div class="card">
+            <div class="card" style="min-width:0">
               <div class="tools"><h2 style="margin:0">Jurnal Mutasi Arus Kas</h2><input class="in" data-s id="q-kas" placeholder="Cari transaksi..."></div>
-              <div class="tw"><table class="t compact"><thead><tr><th>ID</th><th>Tanggal</th><th class="col-kat">Kategori</th><th class="col-ket">Keterangan</th><th class="r">Masuk</th><th class="r">Keluar</th></tr></thead><tbody id="tb-kas"></tbody></table></div>
+              <div class="tw"><table class="t compact"><thead><tr><th style="width:82px">ID</th><th style="width:92px">Tanggal</th><th class="col-kat">Kategori</th><th class="col-ket">Keterangan</th><th class="r" style="width:115px">Masuk</th><th class="r" style="width:115px">Keluar</th></tr></thead><tbody id="tb-kas"></tbody></table></div>
             </div>
           </div>
         </section>
@@ -1333,17 +1334,21 @@ R.aruskas = () => {
     return true;
   }).slice().reverse();
 
-  fill('tb-kas', rows, k => `<tr>
-    ${td('ID', esc(k.idtransaksi))}
-    ${td('Tanggal', esc(k.tanggal))}
-    ${td('Kategori', esc(k.kategori), 'col-kat')}
-    ${td('Keterangan', esc(k.keterangan), 'col-ket')}
-    ${td('Masuk', num(k.nominalmasuk) > 0 ? rp(k.nominalmasuk) : '-', 'r pos')}
-    ${td('Keluar', num(k.nominalkeluar) > 0 ? rp(k.nominalkeluar) : '-', 'r neg')}
-  </tr>`, 6, 'Belum ada mutasi arus kas.', all => {
+  fill('tb-kas', rows, k => {
+    const isIn = num(k.nominalmasuk) > 0;
+    const badgeCls = k.kategori === 'Pembagian SHU' ? 'b-info' : (isIn ? 'b-ok' : 'b-wait');
+    return `<tr>
+      ${td('ID', `<span style="font-family:monospace;font-size:12px">${esc(k.idtransaksi)}</span>`)}
+      ${td('Tanggal', esc(k.tanggal))}
+      ${td('Kategori', `<span class="badge ${badgeCls}" style="white-space:normal;text-align:left;line-height:1.25">${esc(k.kategori)}</span>`, 'col-kat')}
+      ${td('Keterangan', esc(k.keterangan), 'col-ket')}
+      ${td('Masuk', isIn ? `<b>${rp(k.nominalmasuk)}</b>` : '-', 'r pos')}
+      ${td('Keluar', num(k.nominalkeluar) > 0 ? `<b>${rp(k.nominalkeluar)}</b>` : '-', 'r neg')}
+    </tr>`;
+  }, 6, 'Belum ada mutasi arus kas.', all => {
     const tM = all.reduce((a, b) => a + num(b.nominalmasuk), 0);
     const tK = all.reduce((a, b) => a + num(b.nominalkeluar), 0);
-    return `<tr class="tot"><td colspan="4">TOTAL MUTASI (${all.length} Transaksi) &bull; Selisih: ${rp(tM - tK)}</td><td class="r">${rp(tM)}</td><td class="r">${rp(tK)}</td></tr>`;
+    return `<tr class="tot"><td colspan="4" style="white-space:normal">TOTAL (${all.length} Transaksi) &bull; Selisih Kas: ${rp(tM - tK)}</td><td class="r">${rp(tM)}</td><td class="r">${rp(tK)}</td></tr>`;
   });
 };
 
