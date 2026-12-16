@@ -191,7 +191,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">Satya Wahana Wira Dana 2026</div>
+    <div class="foot">SATYA WAHANA WIDYA DANA 2026</div>
   </aside>
 
   <div class="main">
@@ -567,7 +567,7 @@ a.btn{text-decoration:none}
             </div>
             <div class="card" style="min-width:0">
               <div class="tools"><h2 style="margin:0">Jurnal Mutasi Arus Kas</h2><input class="in" data-s id="q-kas" placeholder="Cari transaksi..."></div>
-              <div class="tw"><table class="t compact"><thead><tr><th style="width:82px">ID</th><th style="width:92px">Tanggal</th><th class="col-kat">Kategori</th><th class="col-ket">Keterangan</th><th class="r" style="width:115px">Masuk</th><th class="r" style="width:115px">Keluar</th></tr></thead><tbody id="tb-kas"></tbody></table></div>
+              <div class="tw"><table class="t compact"><thead><tr><th style="width:82px">ID</th><th style="width:92px">Tanggal</th><th class="col-kat">Kategori</th><th class="col-ket">Keterangan</th><th class="r" style="width:110px">Masuk</th><th class="r" style="width:110px">Keluar</th><th class="c" style="width:68px">Aksi</th></tr></thead><tbody id="tb-kas"></tbody></table></div>
             </div>
           </div>
         </section>
@@ -1334,21 +1334,28 @@ R.aruskas = () => {
     return true;
   }).slice().reverse();
 
+  const protectedKat = ['Simpanan Pokok','Simpanan Wajib','Pengembalian Pokok','Jasa Pinjaman','Biaya Administrasi','Penyaluran Pinjaman','Pengembalian Simpanan'];
   fill('tb-kas', rows, k => {
     const isIn = num(k.nominalmasuk) > 0;
+    const isOut = num(k.nominalkeluar) > 0;
+    const canDel = isOut && protectedKat.indexOf(k.kategori) === -1;
     const badgeCls = k.kategori === 'Pembagian SHU' ? 'b-info' : (isIn ? 'b-ok' : 'b-wait');
+    const aksiHTML = canDel
+      ? `<button type="button" class="btn red sm" data-act="delKas" data-id="${esc(k.idtransaksi)}" data-kat="${esc(k.kategori)}" data-nom="${num(k.nominalkeluar)}" title="Hapus pengeluaran ini">Hapus</button>`
+      : '-';
     return `<tr>
       ${td('ID', `<span style="font-family:monospace;font-size:12px">${esc(k.idtransaksi)}</span>`)}
       ${td('Tanggal', esc(k.tanggal))}
       ${td('Kategori', `<span class="badge ${badgeCls}" style="white-space:normal;text-align:left;line-height:1.25">${esc(k.kategori)}</span>`, 'col-kat')}
       ${td('Keterangan', esc(k.keterangan), 'col-ket')}
       ${td('Masuk', isIn ? `<b>${rp(k.nominalmasuk)}</b>` : '-', 'r pos')}
-      ${td('Keluar', num(k.nominalkeluar) > 0 ? `<b>${rp(k.nominalkeluar)}</b>` : '-', 'r neg')}
+      ${td('Keluar', isOut ? `<b>${rp(k.nominalkeluar)}</b>` : '-', 'r neg')}
+      ${td('Aksi', aksiHTML, 'c')}
     </tr>`;
-  }, 6, 'Belum ada mutasi arus kas.', all => {
+  }, 7, 'Belum ada mutasi arus kas.', all => {
     const tM = all.reduce((a, b) => a + num(b.nominalmasuk), 0);
     const tK = all.reduce((a, b) => a + num(b.nominalkeluar), 0);
-    return `<tr class="tot"><td colspan="4" style="white-space:normal">TOTAL (${all.length} Transaksi) &bull; Selisih Kas: ${rp(tM - tK)}</td><td class="r">${rp(tM)}</td><td class="r">${rp(tK)}</td></tr>`;
+    return `<tr class="tot"><td colspan="4" style="white-space:normal">TOTAL (${all.length} Transaksi) &bull; Selisih Kas: ${rp(tM - tK)}</td><td class="r">${rp(tM)}</td><td class="r">${rp(tK)}</td><td class="c">-</td></tr>`;
   });
 };
 
@@ -1893,6 +1900,17 @@ const ACT = {
     setMoney('sa-pokok', a.simpananpokokawal); setMoney('sa-wajib', a.simpananwajibawal);
     setMoney('sa-pinj', a.sisapinjamanawalsekarang); $('sa-tenor').value = num(a.sisatenorawal) || 0;
     $('f-saldo').scrollIntoView({behavior:'smooth', block:'center'}); toast('Data ' + a.namaanggota + ' dimuat ke formulir.');
+  },
+  delKas: async el => {
+    const id = el.dataset.id, kat = el.dataset.kat, nom = num(el.dataset.nom);
+    const infoExtra = kat === 'Pembagian SHU'
+      ? 'Saldo SHU ditahan pada Neraca akan kembali bertambah sesuai nominal yang dihapus.'
+      : 'PHU dan hak SHU anggota akan otomatis bertambah, serta nominal Pembagian SHU (jika sudah dicatat) akan disesuaikan agar Neraca tetap seimbang.';
+    if (await ask('Hapus Pengeluaran Kas', `Hapus transaksi ${id} (${kat} sebesar ${rp(nom)})?
+
+${infoExtra}`, 'Ya, Hapus', 'red')) {
+      run('deleteBiayaPengeluaran', [id], 'Menghapus transaksi & menyinkronkan laporan...', true);
+    }
   },
   acc: async el => { if (await ask('Setujui Pinjaman', 'Pencairan ' + el.dataset.id + ' akan dicatat sebagai kas keluar.', 'Setujui', 'green')) run('updateStatusPinjaman', [el.dataset.id, 'Disetujui'], 'Memproses persetujuan...'); },
   rej: async el => { if (await ask('Tolak Pinjaman', 'Pengajuan ' + el.dataset.id + ' akan ditolak.', 'Tolak', 'red')) run('updateStatusPinjaman', [el.dataset.id, 'Ditolak'], 'Memproses penolakan...'); },
