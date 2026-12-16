@@ -504,10 +504,53 @@ a.btn{text-decoration:none}
         <!-- SIMPANAN -->
         <section class="pane" id="pane-simpanan">
           <div class="split">
-            <div class="card">
-              <h2>Catat Setoran Simpanan</h2>
-              <p class="d">Cicilan pokok otomatis memotong sisa pinjaman anggota tertua terlebih dahulu.</p>
-              <form id="f-simpanan" class="fgrid" style="grid-template-columns:1fr">
+            <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+              <div class="card" style="border:1.5px solid #93c5fd;background:linear-gradient(180deg,#ffffff,#f0f7ff);padding:14px 16px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <h2 style="margin:0;color:#1e3a8a;font-size:15px">Tahap 1: Kalkulator Uang Pas (Rapel)</h2>
+                    <p class="d" style="margin:2px 0 0;font-size:12px">Hitung total uang pas yang harus disiapkan anggota sebelum bayar/transfer.</p>
+                  </div>
+                  <span class="badge b-info" id="rapel-gap-badge">1 Bulan</span>
+                </div>
+                <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));margin-top:10px;gap:10px">
+                  <div class="f">
+                    <label for="rp-bln-cnt">Jumlah Bulan Dibayar</label>
+                    <select class="in" id="rp-bln-cnt">
+                      <option value="1">1 Bulan (Normal)</option>
+                      <option value="2">2 Bulan</option>
+                      <option value="3">3 Bulan (Triwulan)</option>
+                      <option value="4">4 Bulan</option>
+                      <option value="5">5 Bulan</option>
+                      <option value="6">6 Bulan</option>
+                      <option value="7">7 Bulan</option>
+                      <option value="8">8 Bulan</option>
+                      <option value="9">9 Bulan</option>
+                      <option value="10">10 Bulan</option>
+                      <option value="12">12 Bulan</option>
+                    </select>
+                  </div>
+                  <div class="f">
+                    <label>Pokok + Jasa / Bln</label>
+                    <div class="in" id="rp-per-pj" style="display:flex;align-items:center;background:#eff6ff;font-weight:700;color:#1e3a8a">Rp 0</div>
+                  </div>
+                  <div class="f">
+                    <label>Simpanan Wajib / Bln</label>
+                    <div class="in" id="rp-per-sw" style="display:flex;align-items:center;background:#eff6ff;font-weight:700;color:#1e3a8a">Rp 0</div>
+                  </div>
+                </div>
+                <div id="rp-rincian" class="note" style="margin-top:10px;font-size:12px">Pilih nama anggota pada form di bawah untuk melihat rincian rapel.</div>
+                <div class="total" style="margin-top:10px;background:#ecfdf5;border-color:#6ee7b7;padding:10px 12px">
+                  <span style="color:#064e3b">Total Uang Pas Yang Disiapkan Anggota:</span>
+                  <b id="rp-total-pas" style="color:#047857;font-size:19px">Rp 0</b>
+                </div>
+                <button type="button" class="btn green full" style="margin-top:10px" data-act="applyRapel">Terapkan ke Form Setoran (Tahap 2)</button>
+              </div>
+
+              <div class="card">
+                <h2>Tahap 2: Catat Setoran Simpanan (Uang Diterima)</h2>
+                <p class="d">Pastikan nominal sesuai uang TF/tunai yang diterima. Cicilan pokok otomatis memotong sisa pinjaman anggota tertua.</p>
+                <form id="f-simpanan" class="fgrid" style="grid-template-columns:1fr">
                 <div class="f"><label for="s-nama">Anggota</label><input class="in" id="s-nama" list="dl-anggota-aktif" required autocomplete="off" placeholder="Ketik nama untuk mencari..."></div>
                 <div id="s-info"></div>
                 <div class="fgrid" style="grid-template-columns:1fr 1fr">
@@ -519,6 +562,7 @@ a.btn{text-decoration:none}
                 <div class="total"><span>Total Setoran</span><b id="s-total">Rp 0</b></div>
                 <button class="btn full" type="submit">Simpan Setoran</button>
               </form>
+              </div>
             </div>
             <div class="card">
               <div class="tools"><h2 style="margin:0">Riwayat Buku Simpanan</h2><input class="in" data-s id="q-simpanan" placeholder="Cari nama anggota..."></div>
@@ -1545,6 +1589,7 @@ R.anggota = () => {
 R.settlement = () => {};
 
 R.simpanan = () => {
+  getRapelCalc();
   const term = q('q-simpanan');
   const filterYear = SELECTED_YEAR === 'ALL' ? null : Number(SELECTED_YEAR);
   const rows = D.simpanan.filter(s => {
@@ -2138,8 +2183,9 @@ R.pengaturan = () => {
 
 function memberInfo() {
   const nama = val('s-nama'), box = $('s-info');
-  if (!nama.trim()) { box.innerHTML = ''; return; }
-  if (!D.anggota.some(a => a.namaanggota.toLowerCase() === nama.trim().toLowerCase())) { box.innerHTML = ''; return; }
+  if (!nama.trim()) { box.innerHTML = ''; getRapelCalc(); return; }
+  if (!D.anggota.some(a => a.namaanggota.toLowerCase() === nama.trim().toLowerCase())) { box.innerHTML = ''; getRapelCalc(); return; }
+  getRapelCalc();
   const loans = activeLoans(nama);
   if (!loans.length) { box.innerHTML = '<div class="note ok">Anggota ini tidak memiliki pinjaman berjalan (Lunas/Bebas Pinjaman).</div>'; return; }
   let total = 0;
@@ -2148,6 +2194,44 @@ function memberInfo() {
     return `<div><b>${esc(l.idpinjaman)}</b> (Tahun ${l.tahunpinjaman}): Sisa ${rp(l.sisapinjaman)}, ${num(l.sisatenor)}x lagi<br>Tagihan Pokok: ${rp(pokokTagih(l))} + Jasa 1%: ${rp(jasaOf(l))}</div>`;
   }).join('<hr style="border:0;border-top:1px solid #bfdbfe;margin:6px 0">');
   box.innerHTML = `<div class="note">${items}<button type="button" class="btn sm full" style="margin-top:8px" data-act="fillTagih" data-v="${total}">Isi Tagihan Otomatis (${rp(total)})</button></div>`;
+}
+
+function getRapelCalc() {
+  const nama = (val('s-nama') || '').trim();
+  const cnt = Math.max(1, parseInt(val('rp-bln-cnt') || '1', 10) || 1);
+  if ($('rapel-gap-badge')) $('rapel-gap-badge').textContent = cnt + ' Bulan';
+
+  const member = D.anggota.find(a => a.namaanggota.trim().toLowerCase() === nama.toLowerCase());
+  if (!member) {
+    if ($('rp-per-pj')) $('rp-per-pj').textContent = 'Rp 0';
+    if ($('rp-per-sw')) $('rp-per-sw').textContent = 'Rp 0';
+    if ($('rp-rincian')) $('rp-rincian').innerHTML = 'Pilih nama anggota pada form di bawah untuk melihat rincian rapel.';
+    if ($('rp-total-pas')) $('rp-total-pas').textContent = 'Rp 0';
+    return { cnt, pjTotal: 0, swTotal: 0, grandTotal: 0 };
+  }
+
+  const loans = activeLoans(nama);
+  const perMonthPJ = loans.reduce((acc, l) => acc + pokokTagih(l) + jasaOf(l), 0);
+
+  // Default Simpanan Wajib bulanan: Rp 150.000 jika anggota memiliki riwayat simpanan wajib / aktif reguler, atau Rp 0 untuk entitas khusus tanpa simpanan wajib (mis. Kantin)
+  const hasWajibHistory = num(member.simpananwajibawal) > 0 || D.simpanan.some(s => s.namaanggota.trim().toLowerCase() === nama.toLowerCase() && num(s.simpananwajib) > 0);
+  const perMonthSW = hasWajibHistory ? 150000 : 0;
+
+  const pjTotal = perMonthPJ * cnt;
+  const swTotal = perMonthSW * cnt;
+  const grandTotal = pjTotal + swTotal;
+
+  if ($('rp-per-pj')) $('rp-per-pj').textContent = rp(perMonthPJ);
+  if ($('rp-per-sw')) $('rp-per-sw').textContent = rp(perMonthSW);
+  if ($('rp-rincian')) {
+    $('rp-rincian').innerHTML =
+      `<b>${esc(member.namaanggota)}</b> (${cnt} bulan): ` +
+      `Cicilan Pokok+Jasa = <b>${rp(pjTotal)}</b> (${cnt} &times; ${rp(perMonthPJ)}) &bull; ` +
+      `Simpanan Wajib = <b>${rp(swTotal)}</b> (${cnt} &times; ${rp(perMonthSW)})`;
+  }
+  if ($('rp-total-pas')) $('rp-total-pas').textContent = rp(grandTotal);
+
+  return { cnt, pjTotal, swTotal, grandTotal };
 }
 
 function sumSetor() { $('s-total').textContent = rp(money('s-pokok') + money('s-wajib')); }
@@ -2558,6 +2642,15 @@ const ACT = {
   dbReload: () => { dirty.add('database'); renderTab('database'); },
   closeEdit: () => $('ed').classList.remove('on'),
   fillTagih: el => { setMoney('s-pokok', el.dataset.v); sumSetor(); },
+  applyRapel: () => {
+    const nama = (val('s-nama') || '').trim();
+    if (!nama) { toast('Pilih nama anggota terlebih dahulu.', true); return; }
+    const rc = getRapelCalc();
+    setMoney('s-pokok', rc.pjTotal);
+    setMoney('s-wajib', rc.swTotal);
+    sumSetor();
+    toast(`Diterapkan (${rc.cnt} bln): Pokok+Jasa ${rp(rc.pjTotal)} & Wajib ${rp(rc.swTotal)}.`);
+  },
   editSimp: el => {
     const s = D.simpanan.find(x => x.idsimpanan === el.dataset.id); if (!s) return;
     $('e-id').value = s.idsimpanan; $('e-nama').value = s.namaanggota; $('e-bln').value = s.bulanbuku; $('e-thn').value = s.tahunbuku;
@@ -2803,6 +2896,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('change', e => {
     const id = e.target.id;
     if (id === 's-nama') memberInfo();
+    if (id === 'rp-bln-cnt') getRapelCalc();
     if (id === 'kp-bln') period();
     if (id === 'mon-bln') renderMonitoring();
     if (id && id.startsWith('km-')) updateKompensasiPreview();
