@@ -1,4 +1,5 @@
 const ALLOWED_ACTIONS = [
+ const ALLOWED_ACTIONS = [
   'getKoperasiData',
   'addAnggota',
   'addSaldoAwal',
@@ -9,9 +10,11 @@ const ALLOWED_ACTIONS = [
   'updateStatusPinjaman',
   'addBiayaPengeluaran',
   'deleteBiayaPengeluaran',
+  'savePengaturan',
   'getMemberSettlement',
   'processMemberExit',
   'getDatabaseInfo'
+];
 ];
 
 export default async function handler(req, res) {
