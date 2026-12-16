@@ -191,7 +191,7 @@ a.btn{text-decoration:none}
   <aside class="side" id="side">
     <div class="brand"><div class="logo"><svg class="ic"><use href="#i-bank"/></svg></div><div><b>Koperasi Sekolah</b><small>SMAN 1 Banjar</small></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="foot">Satya Wahana Wira Dharma 2026</div>
+    <div class="foot">SATYA WAHANA WIDYA DANA 2026</div>
   </aside>
 
   <div class="main">
@@ -1133,7 +1133,7 @@ function derive() {
   S.phu = S.pendapatan - S.biaya;
 }
 
-const jasaOf = l => Math.round((num(l.jumlahpinjaman) > 0 ? num(l.jumlahpinjaman) : num(l.sisapinjaman)) * INTEREST);
+const jasaOf = l => num(l.bungabulanan) > 0 ? num(l.bungabulanan) : Math.round((num(l.jumlahpinjaman) > 0 ? num(l.jumlahpinjaman) : num(l.sisapinjaman)) * INTEREST);
 const pokokTagih = l => num(l.sisatenor) <= 1 ? num(l.sisapinjaman) : Math.min(num(l.angsuranbulanan), num(l.sisapinjaman));
 const activeLoans = nama => D.pinjaman.filter(p => p.status === 'Disetujui' && num(p.sisapinjaman) > 0 && p.namaanggota.trim().toLowerCase() === String(nama || '').trim().toLowerCase())
   .sort((a, b) => (num(a.tahunpinjaman) - num(b.tahunpinjaman)) || a._row - b._row);
