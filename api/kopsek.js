@@ -1,5 +1,4 @@
 const ALLOWED_ACTIONS = [
- const ALLOWED_ACTIONS = [
   'getKoperasiData',
   'addAnggota',
   'addSaldoAwal',
