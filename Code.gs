@@ -75,7 +75,7 @@ function doPost(e) {
     }
     const handlers = {
       getKoperasiData, addAnggota, addSaldoAwal, addSimpanan, editSimpanan,
-      addPinjaman, updateStatusPinjaman, addBiayaPengeluaran,
+      addPinjaman, updateStatusPinjaman, addBiayaPengeluaran, deleteBiayaPengeluaran,
       getMemberSettlement, processMemberExit, getDatabaseInfo
     };
     const action = String(body.action || '');
@@ -583,6 +583,57 @@ function addBiayaPengeluaran(kategori, nominal, keterangan, tanggal) {
     const id = idGen_('ArusKas', 'TRX', 4)();
     appendObjs_('ArusKas', [kasObj_(id, tgl, kategori, String(keterangan || '').trim() || ('Biaya ' + kategori), 0, n, '')]);
     return 'Pengeluaran kas ' + rp_(n) + ' berhasil dibukukan.';
+  });
+}
+
+function deleteBiayaPengeluaran(idTransaksi) {
+  return tx_(() => {
+    const id = String(idTransaksi || '').trim();
+    if (!id) throw new Error('ID Transaksi tidak valid!');
+    const allKas = rows_('ArusKas');
+    const target = allKas.find(k => String(k.idtransaksi).trim() === id);
+    if (!target) throw new Error('Transaksi ' + id + ' tidak ditemukan di ArusKas.');
+
+    const protectedKat = [
+      'Simpanan Pokok', 'Simpanan Wajib', 'Pengembalian Pokok',
+      'Jasa Pinjaman', 'Biaya Administrasi', 'Penyaluran Pinjaman', 'Pengembalian Simpanan'
+    ];
+    if (protectedKat.indexOf(target.kategori) !== -1 || cleanNumber(target.nominalmasuk) > 0) {
+      throw new Error('Transaksi sistem (' + target.kategori + ') tidak dapat dihapus dari jurnal kas agar saldo simpanan & pinjaman tetap konsisten.');
+    }
+
+    const trxYear = String(target.tanggal || '').slice(0, 4);
+    const nomHapus = cleanNumber(target.nominalkeluar);
+    const katHapus = target.kategori;
+
+    // Hitung PHU sebelum penghapusan untuk tahun transaksi terkait
+    let phuSebelum = 0;
+    allKas.forEach(k => {
+      if (String(k.tanggal || '').slice(0, 4) === trxYear) {
+        const m = cleanNumber(k.nominalmasuk), o = cleanNumber(k.nominalkeluar);
+        if (k.kategori === 'Jasa Pinjaman' || k.kategori === 'Biaya Administrasi') phuSebelum += m;
+        if (o > 0 && ['Penyaluran Pinjaman', 'Pengembalian Simpanan', 'Pembagian SHU'].indexOf(k.kategori) === -1) phuSebelum -= o;
+      }
+    });
+
+    // Hapus baris target di sheet ArusKas
+    const sh = getSpreadsheet().getSheetByName('ArusKas');
+    sh.deleteRow(target._row);
+
+    let extraMsg = '';
+    // Jika yang dihapus adalah biaya operasional (bukan Pembagian SHU), cek apakah Pembagian SHU penuh tahun tsb sudah tercatat
+    if (katHapus !== 'Pembagian SHU' && trxYear) {
+      const sisaKas = rows_('ArusKas').filter(k => String(k.tanggal || '').slice(0, 4) === trxYear && k.kategori === 'Pembagian SHU');
+      if (sisaKas.length === 1 && Math.round(cleanNumber(sisaKas[0].nominalkeluar)) === Math.round(phuSebelum)) {
+        const phuBaru = phuSebelum + nomHapus;
+        updateObj_('ArusKas', sisaKas[0]._row, { nominalkeluar: phuBaru });
+        extraMsg = ' Nominal Pembagian SHU (' + sisaKas[0].idtransaksi + ') otomatis disesuaikan menjadi ' + rp_(phuBaru) + ' agar Neraca tetap seimbang.';
+      } else if (sisaKas.length > 0) {
+        extraMsg = ' Catatan: Terdapat catatan Pembagian SHU di tahun ' + trxYear + ', pastikan nominalnya sesuai dengan SHU terbaru.';
+      }
+    }
+
+    return 'Transaksi ' + id + ' (' + katHapus + ' ' + rp_(nomHapus) + ') berhasil dihapus.' + extraMsg;
   });
 }
 
