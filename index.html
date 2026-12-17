@@ -795,6 +795,46 @@ a.btn{text-decoration:none}
           </div>
         </section>
 
+        <!-- REKAP KEKAYAAN ANGGOTA -->
+        <section class="pane" id="pane-kekayaan">
+          <div class="card">
+            <div class="tools">
+              <div>
+                <h2>Rekap Kekayaan Anggota</h2>
+                <p class="d" style="margin:0">Rincian kekayaan awal, setoran tahun berjalan, pengembalian pensiun/keluar, dan sisa kekayaan per anggota.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" data-act="pKekayaan"><svg class="ic"><use href="#i-print"/></svg>Cetak / PDF</button>
+                <button class="btn green" data-act="xKekayaan">Unduh Excel (.xlsx)</button>
+              </div>
+            </div>
+            <div class="stats" style="margin-bottom:12px">
+              <div class="st soft s1"><span>Total Kekayaan Awal</span><b id="kek-awal">Rp 0</b></div>
+              <div class="st soft s2"><span>Setoran Tahun Berjalan</span><b class="pos" id="kek-setor">Rp 0</b></div>
+              <div class="st soft s3"><span>Pengembalian (Keluar)</span><b class="neg" id="kek-kembali">Rp 0</b></div>
+              <div class="st soft s4"><span>Total Sisa Kekayaan</span><b id="kek-akhir">Rp 0</b></div>
+            </div>
+            <div class="tools"><input class="in" data-s id="q-kekayaan" placeholder="Cari nama anggota..."></div>
+            <div class="tw">
+              <table class="t">
+                <thead>
+                  <tr>
+                    <th class="c" style="width:48px">No</th>
+                    <th>ID</th>
+                    <th>Nama Anggota</th>
+                    <th class="c">Status</th>
+                    <th class="r">Kekayaan Awal</th>
+                    <th class="r">Setoran Periode</th>
+                    <th class="r">Pengembalian</th>
+                    <th class="r">Sisa Kekayaan</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-kekayaan"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- SHU -->
         <section class="pane" id="pane-shu">
           <div class="card">
@@ -939,7 +979,7 @@ const TABS = [
   ['settlement','Hak Anggota & Pensiun','out'],
   ['anggota','Daftar Anggota','users'],
   ['simpanan','Setoran Simpanan','coins'],['pinjaman','Pinjaman Anggota','loan'],['administrasi','Formulir & Surat Pinjaman','file'],['saldoawal','Simpanan Awal Tahun','cal'],
-  ['aruskas','Kas Tunai & Arus Kas','file'],['kasbank','Buku Kas Bank','bank'],['shu','Sisa Hasil Usaha (SHU)','pct'],['phu','Hasil Usaha (PHU)','calc'],
+  ['aruskas','Kas Tunai & Arus Kas','file'],['kasbank','Buku Kas Bank','bank'],['kekayaan','Rekap Kekayaan Anggota','coins'],['shu','Sisa Hasil Usaha (SHU)','pct'],['phu','Hasil Usaha (PHU)','calc'],
   ['neraca','Laporan Neraca','scale'],['cetak','Cetak dan Ekspor','print'],['database','Database','db'],['pengaturan','Pengaturan','edit']
 ];
 
@@ -2048,6 +2088,157 @@ R.administrasi = () => {
   updatePelunasanPreview();
 };
 
+function getKekayaanData() {
+  const filterYear = SELECTED_YEAR === 'ALL' ? null : Number(SELECTED_YEAR);
+  const exitedSet = new Set();
+  const kembaliMap = {};
+
+  D.aruskas.forEach(k => {
+    const isoDate = parseDateISO(k.tanggal);
+    const trxYear = Number(isoDate.slice(0, 4));
+    if (!filterYear || trxYear <= filterYear) {
+      if (k.kategori === 'Pengembalian Simpanan' && num(k.nominalkeluar) > 0) {
+        const ref = String(k.ref || '').trim().toLowerCase();
+        const ket = String(k.keterangan || '').trim().toLowerCase();
+        D.anggota.forEach(a => {
+          const aid = String(a.idanggota || '').trim().toLowerCase();
+          const anm = String(a.namaanggota || '').trim().toLowerCase();
+          if ((ref && aid && ref === aid) || (anm && ket.includes(anm))) {
+            kembaliMap[anm] = (kembaliMap[anm] || 0) + num(k.nominalkeluar);
+          }
+        });
+      }
+    }
+  });
+
+  const setorMap = {};
+  D.simpanan.forEach(s => {
+    if (!filterYear || num(s.tahunbuku) === filterYear) {
+      const n = String(s.namaanggota || '').trim().toLowerCase();
+      setorMap[n] = (setorMap[n] || 0) + num(s.simpananwajib) + num(s.simpananpokok);
+    }
+  });
+
+  // Note: In audit 17 des REKAP KEKAYAAN, monthly contributions in 2026 are Simpanan Wajib (SW).
+  // Let's compute both SW-based (matching audit REKAP KEKAYAAN exactly) and total:
+  const swSetorMap = {};
+  D.simpanan.forEach(s => {
+    if (!filterYear || num(s.tahunbuku) === filterYear) {
+      const n = String(s.namaanggota || '').trim().toLowerCase();
+      swSetorMap[n] = (swSetorMap[n] || 0) + num(s.simpananwajib);
+    }
+  });
+
+  let totAwal = 0, totSetor = 0, totKembali = 0, totAkhir = 0;
+  const rows = D.anggota.map((a, idx) => {
+    const n = String(a.namaanggota || '').trim().toLowerCase();
+    const isKeluar = a.statusanggota && a.statusanggota !== 'Aktif';
+    if (isKeluar) exitedSet.add(n);
+    const awal = (!filterYear || num(a.tahunsaldoawal) <= filterYear)
+      ? (num(a.simpananwajibawal) + num(a.simpananpokokawal))
+      : 0;
+    const setor = isKeluar ? 0 : (swSetorMap[n] || 0);
+    const kembali = kembaliMap[n] || 0;
+    const sisa = Math.max(0, awal + setor - kembali);
+    totAwal += awal;
+    totSetor += setor;
+    totKembali += kembali;
+    totAkhir += sisa;
+    return {
+      no: idx + 1,
+      id: a.idanggota,
+      nama: a.namaanggota,
+      status: a.statusanggota || 'Aktif',
+      awal,
+      setor,
+      kembali,
+      sisa
+    };
+  });
+
+  return { rows, totAwal, totSetor, totKembali, totAkhir };
+}
+
+function buildKekayaanFormalHTML() {
+  const kd = getKekayaanData();
+  const yrLabel = SELECTED_YEAR === 'ALL' ? 'Semua Periode' : 'Tahun Buku ' + SELECTED_YEAR;
+  const tglSurat = SELECTED_YEAR === 'ALL' ? '31 Desember ' + tahunBerjalan() : '31 Desember ' + SELECTED_YEAR;
+  const trHTML = kd.rows.map(r => `<tr>
+    <td style="text-align:center">${r.no}</td>
+    <td>${esc(r.id)}</td>
+    <td><b>${esc(r.nama)}</b></td>
+    <td style="text-align:center">${esc(r.status)}</td>
+    <td style="text-align:right">${rp(r.awal)}</td>
+    <td style="text-align:right">${rp(r.setor)}</td>
+    <td style="text-align:right">${rp(r.kembali)}</td>
+    <td style="text-align:right;font-weight:700">${rp(r.sisa)}</td>
+  </tr>`).join('');
+
+  return `<div class="report-paper">
+    <div class="report-kop">
+      <h3>${esc(cfg('nama_koperasi'))}</h3>
+      <p><b>${esc(cfg('nama_sekolah'))}</b></p>
+      <p style="margin-top:6px;font-weight:700;text-decoration:underline">REKAPITULASI KEKAYAAN ANGGOTA</p>
+      <p>${esc(yrLabel)}</p>
+    </div>
+    <table class="report-tbl" style="font-size:12px">
+      <thead>
+        <tr>
+          <th style="width:42px;text-align:center">No</th>
+          <th style="width:82px">ID</th>
+          <th>Nama Anggota</th>
+          <th style="width:85px;text-align:center">Status</th>
+          <th style="width:115px;text-align:right">Kekayaan Awal</th>
+          <th style="width:115px;text-align:right">Setoran Periode</th>
+          <th style="width:115px;text-align:right">Pengembalian</th>
+          <th style="width:125px;text-align:right">Sisa Kekayaan</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${trHTML}
+        <tr class="grand-tot">
+          <td colspan="4" style="text-align:right">JUMLAH (${kd.rows.length} Anggota)</td>
+          <td style="text-align:right">${rp(kd.totAwal)}</td>
+          <td style="text-align:right">${rp(kd.totSetor)}</td>
+          <td style="text-align:right">${rp(kd.totKembali)}</td>
+          <td style="text-align:right">${rp(kd.totAkhir)}</td>
+        </tr>
+      </tbody>
+    </table>
+    ${ttdHtml(tglSurat)}
+  </div>`;
+}
+
+R.kekayaan = () => {
+  const kd = getKekayaanData();
+  $('kek-awal').textContent = rp(kd.totAwal);
+  $('kek-setor').textContent = rp(kd.totSetor);
+  $('kek-kembali').textContent = rp(kd.totKembali);
+  $('kek-akhir').textContent = rp(kd.totAkhir);
+
+  const term = q('q-kekayaan');
+  const filtered = kd.rows.filter(r => r.nama.toLowerCase().includes(term));
+  fill('tb-kekayaan', filtered, r => {
+    const badgeCls = r.status === 'Aktif' ? 'b-ok' : 'b-mut';
+    return `<tr>
+      ${td('No', r.no, 'c')}
+      ${td('ID', esc(r.id))}
+      ${td('Nama', `<b>${esc(r.nama)}</b>`)}
+      ${td('Status', `<span class="badge ${badgeCls}">${esc(r.status)}</span>`, 'c')}
+      ${td('Kekayaan Awal', rp(r.awal), 'r')}
+      ${td('Setoran Periode', rp(r.setor), 'r pos')}
+      ${td('Pengembalian', r.kembali > 0 ? rp(r.kembali) : '-', 'r neg')}
+      ${td('Sisa Kekayaan', `<b>${rp(r.sisa)}</b>`, 'r')}
+    </tr>`;
+  }, 8, 'Belum ada data kekayaan anggota.', all => {
+    const sA = all.reduce((a, b) => a + b.awal, 0);
+    const sS = all.reduce((a, b) => a + b.setor, 0);
+    const sK = all.reduce((a, b) => a + b.kembali, 0);
+    const sE = all.reduce((a, b) => a + b.sisa, 0);
+    return `<tr class="tot"><td colspan="4">TOTAL (${all.length} Anggota)</td><td class="r">${rp(sA)}</td><td class="r">${rp(sS)}</td><td class="r">${rp(sK)}</td><td class="r">${rp(sE)}</td></tr>`;
+  });
+};
+
 R.shu = () => {
   const h = calcSHU();
   $('shu-net').textContent = rp(h.pool);
@@ -2296,6 +2487,36 @@ function printDoc(fileName) {
 }
 
 const ACT = {
+  xKekayaan: () => {
+    const kd = getKekayaanData();
+    const rows = kd.rows.map(r => ({
+      'No': r.no,
+      'ID Anggota': r.id,
+      'Nama Anggota': r.nama,
+      'Status': r.status,
+      'Kekayaan Awal': r.awal,
+      'Setoran Periode': r.setor,
+      'Pengembalian': r.kembali,
+      'Sisa Kekayaan': r.sisa
+    }));
+    rows.push({
+      'No': '',
+      'ID Anggota': '',
+      'Nama Anggota': 'TOTAL KESELURUHAN',
+      'Status': '',
+      'Kekayaan Awal': kd.totAwal,
+      'Setoran Periode': kd.totSetor,
+      'Pengembalian': kd.totKembali,
+      'Sisa Kekayaan': kd.totAkhir
+    });
+    const yr = SELECTED_YEAR === 'ALL' ? 'Semua_Periode' : SELECTED_YEAR;
+    saveXLSX(`Rekap_Kekayaan_Anggota_${yr}_SMAN1Banjar.xlsx`, [['Rekap Kekayaan', rows]]);
+  },
+  pKekayaan: () => {
+    const yr = SELECTED_YEAR === 'ALL' ? 'Semua_Periode' : SELECTED_YEAR;
+    $('printArea').innerHTML = buildKekayaanFormalHTML();
+    printDoc(`Rekap_Kekayaan_Anggota_${yr}_Koperasi_SMAN1_Banjar`);
+  },
   xShu: () => {
     const rows = calcSHU().rows.map(r => ({'Nama Anggota':r.nama,'Jasa Pinjaman':Math.round(r.jasa),'Porsi Jasa 60%':Math.round(r.porsiJasa),'Simpanan Wajib':Math.round(r.wajib),'Porsi Wajib 40%':Math.round(r.porsiWajib),'Total SHU':r.total}));
     rows.push({
@@ -2794,7 +3015,7 @@ const NAV_GROUPS = [
   {id:'simpanan-group', label:'Simpanan', icon:'coins', children:[['simpanan','Setoran Simpanan'],['saldoawal','Simpanan Awal Tahun']]},
   {id:'pinjaman-group', label:'Pinjaman', icon:'loan', children:[['pinjaman','Pengajuan & Riwayat Pinjaman'],['administrasi','Formulir & Surat Pinjaman']]},
   {id:'keuangan-group', label:'Keuangan', icon:'file', children:[['aruskas','Kas Tunai & Arus Kas'],['kasbank','Buku Kas Bank']]},
-  {id:'laporan-group', label:'Laporan', icon:'scale', children:[['shu','Sisa Hasil Usaha (SHU)'],['phu','Perhitungan Hasil Usaha (PHU)'],['neraca','Laporan Neraca'],['cetak','Cetak dan Ekspor']]},
+  {id:'laporan-group', label:'Laporan', icon:'scale', children:[['kekayaan','Rekap Kekayaan Anggota'],['shu','Sisa Hasil Usaha (SHU)'],['phu','Perhitungan Hasil Usaha (PHU)'],['neraca','Laporan Neraca'],['cetak','Cetak dan Ekspor']]},
   {id:'database-group', label:'Database', icon:'db', children:[['database','Spreadsheet & Database'],['pengaturan','Pengaturan']]}
 ];
 let openNavGroup = null;
