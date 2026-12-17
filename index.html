@@ -1231,7 +1231,28 @@ const activeLoans = nama => D.pinjaman.filter(p => p.status === 'Disetujui' && n
 
 function calcSHU() {
   const pool = Math.max(0, S.phu), pj = pool * 0.6, pw = pool * 0.4;
-  const owner = {}; D.pinjaman.forEach(p => owner[p.idpinjaman] = p.namaanggota.trim().toLowerCase());
+  const memberNames = D.anggota.map(a => a.namaanggota.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+  const owner = {};
+  D.pinjaman.forEach(p => {
+    const pid = String(p.idpinjaman || '').trim();
+    if (pid) owner[pid] = p.namaanggota.trim().toLowerCase();
+  });
+  const resolveJasaOwner = k => {
+    const ket = String(k.keterangan || '').trim();
+    const m = ket.match(/Pendapatan Jasa Bunga 1%\s+(.+?)\s*\(/i);
+    if (m && m[1]) {
+      const cand = m[1].trim().toLowerCase();
+      if (memberNames.some(mn => mn.toLowerCase() === cand)) return cand;
+    }
+    const ketLow = ket.toLowerCase();
+    const matchedName = memberNames.find(mn => ketLow.includes(mn.toLowerCase()));
+    if (matchedName) return matchedName.toLowerCase();
+    const ref = String(k.ref || '').trim();
+    if (ref && owner[ref]) return owner[ref];
+    const txt = ket + ' ' + ref;
+    const matchedPid = Object.keys(owner).find(id => id && txt.indexOf(id) > -1);
+    return matchedPid ? owner[matchedPid] : '';
+  };
   const jasa = {}, wajib = {};
   const filterYear = SELECTED_YEAR === 'ALL' ? null : Number(SELECTED_YEAR);
 
@@ -1240,8 +1261,7 @@ function calcSHU() {
     const trxYear = Number(isoDate.slice(0, 4));
     if (!filterYear || trxYear === filterYear) {
       if (k.kategori === 'Jasa Pinjaman' && num(k.nominalmasuk) > 0) {
-        const txt = (k.keterangan || '') + ' ' + (k.ref || '');
-        const nm = (k.ref && owner[k.ref]) || owner[Object.keys(owner).find(id => txt.indexOf(id) > -1)];
+        const nm = resolveJasaOwner(k);
         if (nm) jasa[nm] = (jasa[nm] || 0) + num(k.nominalmasuk);
       }
     }
